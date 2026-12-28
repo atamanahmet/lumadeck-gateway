@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 30rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+[hidden],
+body[data-role="guest"] .user-only,
+body:not([data-role="admin"]) .admin-only {
+  display: none !important;
+}
+
+button,
+input,
+select {
+  box-sizing: border-box;
+  font: inherit;
+  min-height: 2.75rem;
+  max-width: 100%;
+}
+
+button {
+  padding: 0 1rem;
+}
+
+button[aria-pressed="true"] {
+  font-weight: bold;
+  outline: 0.15rem solid currentColor;
+}
+
+label {
+  display: block;
+  margin-top: 1rem;
+}
+
+input,
+select {
+  width: 100%;
+}
+
+.row,
+li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+ul {
+  padding: 0;
+}
+
+li span {
+  flex: 1;
+  align-self: center;
+}
+
+#cover {
+  width: 100%;
+}
+
+#title {
+  font-size: 1.4rem;
+  font-weight: bold;
+}
