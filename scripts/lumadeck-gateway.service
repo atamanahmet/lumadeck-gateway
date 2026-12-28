@@ -1,0 +1,16 @@
+[Unit]
+Description=lumadeck gateway
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/lumadeck-gateway serve
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=default.target

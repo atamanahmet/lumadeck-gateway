@@ -1,0 +1,12 @@
+[Unit]
+Description=lumadeck web terminal
+StartLimitIntervalSec=0
+
+[Service]
+ExecStartPre=/bin/mkdir -p %t/lumadeck
+ExecStart=/usr/bin/ttyd --writable --interface %t/lumadeck/terminal.sock --base-path /terminal ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive localhost
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
