@@ -1,0 +1,20 @@
+.dialog {
+  width: min(var(--size-dialog), 100% - 2 * var(--space-4));
+  margin: auto;
+  color: var(--color-text);
+}
+
+.dialog:not([open]) {
+  display: none;
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}

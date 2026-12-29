@@ -25,13 +25,12 @@ function base64(bytes) {
 }
 
 /**
- * Sends a file in the chunk size the screen service asks for.
+ * Sends an animation in the chunk size the screen service asks for.
  */
-export async function upload(file, report) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
+export async function upload(fileName, bytes, report) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   const sha256 = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  const begun = await screen("anim.upload_begin", { name: animationName(file.name), size: bytes.length, sha256 });
+  const begun = await screen("anim.upload_begin", { name: animationName(fileName), size: bytes.length, sha256 });
   for (let offset = 0; offset < bytes.length; offset += begun.chunk_size) {
     report(`Uploading, ${Math.floor((offset / bytes.length) * 100)} percent`);
     const data = base64(bytes.subarray(offset, offset + begun.chunk_size));

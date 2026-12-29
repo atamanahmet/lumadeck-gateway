@@ -1,48 +1,52 @@
 import { createButton } from "../components/button.js";
+import { createSection, createPage } from "../components/card.js";
+import { confirmAction } from "../components/dialog.js";
+import { element } from "../components/element.js";
 import { createRows } from "../components/rows.js";
-import { createSection } from "../components/section.js";
 
 const powers = [
   ["standby", "Sleep"],
   ["wake", "Wake"],
-  ["restart", "Restart", "Restart the Pi?"],
-  ["shutdown", "Shut down", "Shut down the Pi? It can only be started again at the deck."],
+  ["restart", "Restart", { title: "Restart the deck?", text: "Music stops while the Pi restarts." }],
+  ["shutdown", "Shut down", { title: "Shut down the deck?", text: "It can only be started again at the deck." }],
 ];
 
 export function createDeck(actions) {
-  const element = document.createElement("main");
-  element.className = "deck page";
-
-  const buttons = document.createElement("div");
-  buttons.className = "button-row";
-  buttons.append(...powers.map(([action, label, question]) => createButton({
+  const buttons = element("div", "quad", ...powers.map(([action, label, question]) => createButton({
     label,
-    name: `power-${action}`,
-    onClick: () => (!question || confirm(question)) && actions.onPower(action),
+    name: question ? "danger" : "",
+    onClick: async () => {
+      if (!question || await confirmAction({ ...question, action: label })) {
+        actions.onPower(action);
+      }
+    },
   })));
   const power = createSection({ title: "Power", name: "power" }, buttons);
 
   const rows = createRows({ empty: "No devices." });
   const devices = createSection({ title: "Devices", name: "devices" }, rows.element);
 
-  const link = document.createElement("a");
-  link.className = "button";
+  const link = element("a", "button", "Open terminal");
   link.href = "terminal/";
   link.target = "_blank";
   link.rel = "noopener";
-  link.textContent = "Open terminal";
   const terminal = createSection({ title: "Terminal", name: "terminal" }, link);
 
-  element.append(power, devices, terminal);
+  const page = createPage("deck", [power, terminal], [devices]);
+
+  async function remove(name) {
+    if (await confirmAction({ title: "Remove device?", text: `${name} must ask to join again.`, action: "Remove" })) {
+      actions.onRemove(name);
+    }
+  }
 
   function items(view) {
     return view.devices?.map(({ name, role }) => {
       const own = name === view.ownName;
-      const onClick = () => confirm(`Remove ${name}?`) && actions.onRemove(name);
       return {
         title: name,
         detail: own ? `${role}, this device` : role,
-        actions: own ? [] : [{ label: "Remove", onClick }],
+        actions: own ? [] : [{ label: "Remove", tone: "danger", onClick: () => remove(name) }],
       };
     });
   }
@@ -56,5 +60,5 @@ export function createDeck(actions) {
     }
   }
 
-  return { element, update };
+  return { element: page, update };
 }

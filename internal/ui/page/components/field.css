@@ -1,0 +1,60 @@
+label:has(.field-input, .file-input) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.field-input,
+.library-browse input[type="search"],
+.library-browse select,
+.plan input[type="text"],
+.plan input:not([type]),
+.release select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: var(--border-thin) solid var(--color-edge);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  box-shadow: var(--bevel-sunken);
+}
+
+select.field-input,
+.library-browse select,
+.release select {
+  background: var(--surface-raised);
+  box-shadow: var(--bevel-raised);
+}
+
+input[type="file"] {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--size-touch);
+  color: var(--color-muted);
+}
+
+input[type="file"]::file-selector-button {
+  min-height: var(--size-touch);
+  margin-right: var(--space-3);
+  padding: 0 var(--space-4);
+  border: var(--border-thin) solid var(--color-edge);
+  border-bottom: var(--edge-depth) solid var(--color-edge-deep);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  box-shadow: var(--bevel-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+progress {
+  width: 100%;
+  accent-color: var(--color-accent-bright);
+}

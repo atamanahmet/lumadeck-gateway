@@ -9,18 +9,24 @@ import * as gatewaySettings from "./gateway/settings.js";
 import { createAddMusic } from "./components/add-music.js";
 import { createNav } from "./components/nav.js";
 import { createNotice } from "./components/notice.js";
-import { createPlayerBar } from "./components/player-bar.js";
+import { createNowCard } from "./components/now-card.js";
+import { createPlayer } from "./components/player.js";
+import { element } from "./components/element.js";
 import { createRequest } from "./components/request.js";
 import { createCoverAccent } from "./state/accent.js";
 import { createAdmin } from "./state/admin.js";
+import { prepareAnimation } from "./state/animation-fit.js";
 import { createCatalog } from "./state/catalog.js";
 import { createConnection } from "./state/connection.js";
 import { createCoverLoader } from "./state/cover.js";
 import { createCovers } from "./state/covers.js";
+import { createFontStore } from "./state/font-store.js";
+import { createFonts } from "./state/fonts.js";
 import { createNetwork } from "./state/network.js";
 import * as playerState from "./state/player.js";
 import { createPreferences } from "./state/preferences.js";
 import * as screenState from "./state/screen.js";
+import { createTheme } from "./state/theme.js";
 import { createThumbnails } from "./state/thumbnails.js";
 import { createDeck } from "./views/deck.js";
 import { createDisc } from "./views/disc.js";
@@ -38,7 +44,10 @@ let linkStatus = "Connecting";
 let shownPage = "";
 let coverCount = 0;
 
+const root = document.documentElement;
 const notice = createNotice();
+const theme = createTheme({ paint: globalThis.paintTheme, onChange: render });
+const fonts = createFonts({ store: createFontStore(), use: useFont, onChange: render });
 const cover = createCoverLoader(player.cover, render);
 const coverAccent = createCoverAccent();
 const thumbnails = createThumbnails(screen.thumbnail, render);
@@ -77,14 +86,7 @@ function run(command) {
 }
 
 const disc = createDisc({
-  onPrevious: () => run(player.previous),
-  onPlay: (track) => run(() => player.play(track ?? (playerModel.state?.source === "files" ? 1 : undefined))),
-  onPause: () => run(player.pause),
-  onNext: () => run(player.next),
-  onStop: () => run(player.stop),
-  onVolume: (level) => run(() => player.setVolume(level)),
-  onShuffle: (enabled) => run(() => player.setShuffle(enabled)),
-  onEject: () => run(player.eject),
+  onPlay: (track) => run(() => player.play(track)),
   onRelease: (release) => run(() => player.selectRelease(release)),
 });
 const panel = createPanel({
@@ -93,7 +95,7 @@ const panel = createPanel({
 const gallery = createGallery({
   onSelect: (name) => run(() => screen.select(name)),
   onRemove: (name) => run(() => screen.remove(name)),
-  onUpload: screen.upload,
+  onUpload: async (file, report) => screen.upload(file.name, await prepareAnimation(file, report), report),
   attempt: notice.attempt,
 });
 const deck = createDeck({
@@ -147,7 +149,7 @@ const settings = createSettings({
     preferences.set(name, value);
     render();
   },
-});
+}, { theme, fonts });
 const addMusic = createAddMusic({
   api: { albums: music.albums, files: music.files, upload: music.upload },
   onDone: catalog.loadFolders,
@@ -155,12 +157,15 @@ const addMusic = createAddMusic({
 });
 const actions = libraryActions({ run, catalog });
 const library = createLibrary(actions, addMusic);
-const bar = createPlayerBar({
+const controls = createPlayer({
   ...actions,
   onSeek: seek,
+  onEject: () => run(player.eject),
   onPlay: () => {
     const state = playerModel.state;
-    if (shownPage === "library" && (state?.source !== "files" || state.status === "stopped")) {
+    if (shownPage === "disc") {
+      run(() => player.play(state?.source === "files" ? 1 : undefined));
+    } else if (shownPage === "library" && (state?.source !== "files" || state.status === "stopped")) {
       library.start();
     } else {
       actions.onResume();
@@ -170,7 +175,22 @@ const bar = createPlayerBar({
 const join = createJoin({ onAsk: (name) => notice.attempt(() => connection.ask(name)) });
 
 const pages = { disc, library, panel, animations: gallery, settings, deck };
-const nav = createNav([["disc", "Disc"], ["library", "Library"], ["panel", "Panel"], ["animations", "Animations"], ["settings", "Settings"], ["deck", "Deck"]]);
+const nav = createNav([["disc", "Disc"], ["library", "Library"], ["panel", "Panel"], ["animations", "Animations"], ["settings", "Settings"], ["deck", "Deck"]],
+  { onTheme: theme.toggle });
+const nowCard = createNowCard();
+const dock = element("div", "dock", nowCard.element, controls.element);
+
+/**
+ * Uses an uploaded font for headings or text, or the system font for null.
+ */
+function useFont(role, family) {
+  if (family) {
+    const fallback = role === "heading" ? "--font-system-serif" : "--font-system";
+    root.style.setProperty(`--font-${role}`, `"${family}", var(${fallback})`);
+  } else {
+    root.style.removeProperty(`--font-${role}`);
+  }
+}
 
 function render() {
   const role = session?.role;
@@ -180,7 +200,7 @@ function render() {
   const current = names.includes(wanted) ? wanted : "disc";
 
   nav.element.hidden = !session;
-  nav.update({ current, names });
+  nav.update({ current, names, mode: theme.mode() });
   for (const [name, page] of Object.entries(pages)) {
     page.element.hidden = !session || name !== current;
   }
@@ -192,8 +212,8 @@ function render() {
   const playingSong = songs?.find((song) => song.path === playback.path);
   const viewNotice = { disc: playerView.notice, library: playerModel.up === false ? playerView.notice : playback.error, panel: screenView.notice, animations: screenView.notice, settings: "", deck: "" }[current];
   notice.update(linkStatus || (session ? viewNotice : ""));
-  coverAccent(cover.source());
-  disc.update({ ...playerView, song: playingSong?.title ?? "", cover: cover.source(), canEject: can("eject"), canPick: can("pickRelease") });
+  coverAccent(cover.source(), theme.fromCover());
+  disc.update({ ...playerView, song: playingSong?.title ?? "", cover: cover.source(), canPick: can("pickRelease") });
   if (current === "panel" || current === "animations") {
     thumbnails.sync(screenView.animations);
   } else {
@@ -218,8 +238,10 @@ function render() {
     naming: preferences.values().albumNames, tapPlays: preferences.values().tapPlays,
     last: preferences.values().last,
   });
-  const barView = playerState.describeBar(playerModel, songs, current === "library");
-  bar.update({ ...barView, hidden: !session || current === "disc" || barView.hidden });
+  const controlsView = playerState.describeControls(playerModel, songs, current);
+  dock.hidden = !session || controlsView.hidden;
+  controls.update({ ...controlsView, canEject: current === "disc" && can("eject") });
+  nowCard.update(playerState.describeNow(playerModel, songs));
   settings.update({ ...screenView, can, preferences: preferences.values(), compression: network.compression() });
 
   const opened = session ? current : "";
@@ -290,7 +312,9 @@ window.addEventListener("hashchange", () => {
   notice.clear();
   render();
 });
-document.body.append(request.element, nav.element, notice.element, disc.element, library.element, panel.element, gallery.element, settings.element, deck.element, bar.element, join.element);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme.systemChanged);
+document.body.append(nav.element, notice.element, request.element, disc.element, library.element, panel.element, gallery.element, settings.element, deck.element, dock, join.element);
+notice.attempt(fonts.load).then(() => root.classList.remove("fonts-wait"));
 join.element.hidden = true;
 request.update(null);
 render();

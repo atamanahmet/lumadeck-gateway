@@ -1,3 +1,5 @@
+import { contrast, hexToRgb, hslToRgb, mix, readable, rgbToHex, rgbToHsl } from "./color.js";
+
 const sample = 32;
 const minChroma = 40;
 
@@ -24,35 +26,21 @@ export function pickAccent(pixels) {
   return best.weight ? best.sum.map((value) => Math.round(value / best.weight)) : null;
 }
 
-function luminance(color) {
-  const [r, g, b] = color.map((value) => {
-    const part = value / 255;
-    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-export function contrast(first, second) {
-  const [low, high] = [luminance(first), luminance(second)].sort((a, b) => a - b);
-  return (high + 0.05) / (low + 0.05);
-}
-
 /**
- * Moves color toward the text color until it is easy to read on the background.
+ * The cover hue with the saturation and lightness of the theme accent, made
+ * readable on the card and on the playing row.
  */
-export function readable(color, background, text, target) {
-  for (let step = 0; step < 10; step += 1) {
-    const mixed = color.map((value, index) => Math.round(value + ((text[index] - value) * step) / 10));
-    if (contrast(mixed, background) >= target) {
-      return mixed;
-    }
-  }
-  return text;
+export function coverColor(found, accent, card, text, tint) {
+  const [, saturation, lightness] = rgbToHsl(accent);
+  const color = hslToRgb([rgbToHsl(found)[0], saturation, lightness]);
+  const row = mix(color, card, tint);
+  const surface = contrast(text, row) < contrast(text, card) ? row : card;
+  return readable(color, surface, text, 4.5);
 }
 
 /**
- * Sets --cover-accent from the cover, and removes it without one. A theme that
- * does not use the variable keeps its own color.
+ * Sets --cover-accent to the hue of the cover, at the strength of the theme
+ * accent, and removes it without a cover or when the choice is off.
  */
 export function createCoverAccent() {
   const root = document.documentElement;
@@ -62,19 +50,17 @@ export function createCoverAccent() {
   const context = canvas.getContext("2d", { willReadFrequently: true });
   let wanted = "";
 
-  function themeColor(name) {
-    context.fillStyle = getComputedStyle(root).getPropertyValue(name);
-    context.fillRect(0, 0, 1, 1);
-    return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
-  }
+  const themeColor = (name) => getComputedStyle(root).getPropertyValue(name).trim();
 
-  return async function update(source) {
-    if (source === wanted) {
+  return async function update(source, enabled) {
+    const theme = ["--color-accent", "--color-card", "--color-text", "--tint"].map(themeColor);
+    const key = enabled && source ? [source, ...theme].join() : "";
+    if (key === wanted) {
       return;
     }
-    wanted = source;
+    wanted = key;
     root.style.removeProperty("--cover-accent");
-    if (!source) {
+    if (!key) {
       return;
     }
     const image = new Image();
@@ -84,16 +70,15 @@ export function createCoverAccent() {
     } catch {
       return;
     }
-    if (source !== wanted) {
+    if (key !== wanted) {
       return;
     }
     context.clearRect(0, 0, sample, sample);
     context.drawImage(image, 0, 0, sample, sample);
-    const accent = pickAccent(context.getImageData(0, 0, sample, sample).data);
-    if (accent) {
-      const target = Number(getComputedStyle(root).getPropertyValue("--accent-contrast"));
-      const color = readable(accent, themeColor("--color-background"), themeColor("--color-text"), target);
-      root.style.setProperty("--cover-accent", `rgb(${color.join(" ")})`);
+    const found = pickAccent(context.getImageData(0, 0, sample, sample).data);
+    if (found) {
+      const [accent, card, text] = theme.slice(0, 3).map(hexToRgb);
+      root.style.setProperty("--cover-accent", rgbToHex(coverColor(found, accent, card, text, parseFloat(theme[3]) / 100)));
     }
   };
 }

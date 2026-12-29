@@ -1,16 +1,17 @@
+.cover-card {
+  padding: var(--space-4);
+}
+
 .cover {
   display: flex;
   align-items: center;
   justify-content: center;
-  justify-self: center;
-  height: var(--size-cover);
-  min-height: var(--size-cover-min);
-  max-width: 100%;
+  width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: var(--cover-radius);
-  background: var(--cover-background);
-  color: var(--cover-text);
+  border-radius: var(--radius-small);
+  background: var(--surface-selected);
+  box-shadow: var(--bevel-sunken);
 }
 
 .cover img {
@@ -20,8 +21,7 @@
 }
 
 .cover span {
-  font-family: var(--font-title);
+  font-family: var(--font-heading);
   font-size: var(--text-number);
-  font-stretch: var(--stretch-title);
   font-weight: var(--weight-title);
 }

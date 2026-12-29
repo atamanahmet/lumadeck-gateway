@@ -6,7 +6,11 @@ export function createTracks({ onPick }) {
   let shown = "";
   let current = null;
 
-  const reveal = () => element.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  /**
+   * Scrolls only a list with its own scroll, so a phone page does not jump.
+   */
+  const reveal = () => element.scrollHeight > element.clientHeight
+    && element.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
   new ResizeObserver(reveal).observe(element);
 
   function row(track) {
@@ -28,7 +32,7 @@ export function createTracks({ onPick }) {
   /**
    * Builds the list again only for other tracks, which keeps focus and scroll.
    */
-  function update({ tracks, track, elapsed, progress }) {
+  function update({ tracks, track, elapsed }) {
     const key = JSON.stringify(tracks);
     if (key !== shown) {
       shown = key;
@@ -40,7 +44,6 @@ export function createTracks({ onPick }) {
       const { number, length_ms } = tracks[index];
       const playing = number === track;
       button.setAttribute("aria-current", String(playing));
-      button.style.setProperty("--progress", `${playing ? progress * 100 : 0}%`);
       button.lastChild.textContent = playing ? `${clock(elapsed)} / ${clock(length_ms)}` : clock(length_ms);
     }
     if (current !== track) {

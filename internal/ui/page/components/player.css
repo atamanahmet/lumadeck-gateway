@@ -1,0 +1,65 @@
+.player {
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+}
+
+.player-now {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: var(--weight-title);
+}
+
+.player-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-time,
+.seek-time {
+  flex: none;
+  color: var(--color-muted);
+  font-size: var(--text-tiny);
+  font-variant-numeric: tabular-nums;
+}
+
+.player-buttons {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.player-buttons .button {
+  min-width: 0;
+  min-height: var(--size-transport);
+  padding: var(--space-1);
+}
+
+.transport-play .icon {
+  width: var(--size-icon-main);
+  height: var(--size-icon-main);
+}
+
+.player-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.seek-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.seek-row .slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.seek-row .slider span,
+.seek-row output {
+  display: none;
+}

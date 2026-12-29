@@ -1,20 +1,11 @@
-.titles h1 {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: var(--text-title);
-  font-stretch: var(--stretch-title);
-  font-weight: var(--weight-title);
-  line-height: var(--line-title);
-}
-
-.titles p {
-  margin: var(--space-1) 0 0;
-}
-
-.titles h1,
-.titles p {
+.titles h1 span,
+.titles p span {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--title-lines);
+}
+
+.titles p {
+  margin-top: var(--space-1);
 }

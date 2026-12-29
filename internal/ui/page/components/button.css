@@ -1,25 +1,74 @@
-.button {
-  display: flex;
+.button,
+.tab,
+.album {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--button-height);
-  padding: 0 var(--space-4);
-  border: var(--button-border-width) solid var(--button-border-color);
-  border-radius: var(--button-radius);
-  background: var(--button-background);
-  color: var(--button-text);
-  font-weight: var(--button-weight);
-  cursor: pointer;
+  gap: var(--space-2);
+  min-width: var(--size-touch);
+  max-width: 100%;
+  min-height: var(--size-touch);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-thin) solid var(--color-edge);
+  border-bottom: var(--edge-depth) solid var(--color-edge-deep);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  box-shadow: var(--bevel-raised);
+  color: var(--color-text);
+  font-weight: var(--weight-strong);
+  text-align: center;
+  overflow-wrap: break-word;
   text-decoration: none;
+  cursor: pointer;
   touch-action: manipulation;
 }
 
-.button[aria-current="true"] {
-  background: var(--button-current-background);
-  color: var(--button-current-text);
+.button.primary,
+.button.selected,
+.tab[aria-selected="true"] {
+  border-color: var(--color-accent-bright);
+  background: var(--surface-selected);
+  box-shadow: var(--bevel-selected);
+}
+
+.button.danger {
+  border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-edge));
+  border-bottom-color: color-mix(in srgb, var(--color-danger) 70%, var(--color-edge-deep));
+  color: var(--color-danger);
+}
+
+.button:active:not(:disabled),
+.tab:active,
+.album:active {
+  border-top-width: var(--edge-depth);
+  border-bottom-width: var(--border-thin);
+  background: var(--color-bottom);
+  box-shadow: var(--bevel-pressed);
 }
 
 .button:disabled {
   opacity: var(--disabled-opacity);
+  box-shadow: none;
   cursor: default;
+}
+
+.stack,
+.stack > .button {
+  width: 100%;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.stack:empty {
+  display: none;
+}
+
+.quad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }

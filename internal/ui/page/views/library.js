@@ -1,6 +1,8 @@
 import { albumArt, albumCard } from "../components/albums.js";
 import { createButton } from "../components/button.js";
+import { createCard, createPage } from "../components/card.js";
 import { createChoice } from "../components/choice.js";
+import { confirmAction } from "../components/dialog.js";
 import { element } from "../components/element.js";
 import { markPlaying, songRow } from "../components/songs.js";
 import { albumsOf, genresOf, queueFrom, shown, songsUnder, startQueue } from "../state/library.js";
@@ -31,13 +33,18 @@ export function createLibrary(actions, addMusic) {
     Object.assign(ui, values);
     draw();
   };
-  const button = (label, onClick) => {
-    const node = createButton({ label, name: "library-action", onClick });
+  const button = (label, onClick, { name = "", icon, iconOnly = false } = {}) => {
+    const node = createButton({ label: iconOnly ? "" : label, name, icon, onClick });
+    if (iconOnly) {
+      node.setAttribute("aria-label", label);
+      node.title = label;
+    }
     node.dataset.key = label;
     return node;
   };
 
-  const add = button("Add music", () => change({ adding: !ui.adding }));
+  const add = button("Add music", () => change({ adding: !ui.adding }), { icon: "plus" });
+  const back = button("Back to the library", () => change({ adding: false }), { icon: "back" });
   const tab = createChoice({ name: "library-tab", label: "Library view", options: tabs,
     onPick: (value) => change({ tab: value, open: null, edit: false }) });
   const search = element("input", "search");
@@ -50,14 +57,19 @@ export function createLibrary(actions, addMusic) {
   const filters = element("div", "filters", sort, genre);
   const mode = createChoice({ name: "library-mode", label: "A tap on a song plays", options: modes,
     onPick: (value) => change({ mode: value }) });
-  const header = element("div", "library-content");
+  const header = element("div", "album-header");
+  const playSlot = element("div", "stack");
+  const editSlot = element("div", "stack");
   const content = element("div", "library-content");
-  const body = element("div", "library-body",
-    add, addMusic.element, tab.element, search, filters, header, mode.element, content);
+  const browse = createCard("library-browse", tab.element, search, filters);
+  const pick = createCard("library-pick", header, element("div", "pick-actions", playSlot, editSlot), mode.element);
+  const list = createCard("library-list", content);
+  const planCard = createCard("library-plan", addMusic.plan);
+  const main = createPage("library",
+    [createCard("library-add", add, back, addMusic.controls), browse, pick], [list, planCard]);
 
   const currentMode = () => ui.mode ?? view.tapPlays;
   const play = (path) => actions.onPlayPaths(queueFrom(paths, path, currentMode()));
-  const main = element("main", "library", body);
 
   function rows(songs, { numbered, remove }) {
     paths = songs.map((song) => song.path);
@@ -66,7 +78,7 @@ export function createLibrary(actions, addMusic) {
       if (ui.edit) {
         list.push(remove);
       } else if (view.can("addToPlaylist") && ui.tab !== "playlist") {
-        list.push({ label: "+", name: "Add to playlist", onClick: () => actions.onAdd([song.path]) });
+        list.push({ icon: "plus", name: "Add to playlist", onClick: () => actions.onAdd([song.path]) });
       }
       return songRow(song, {
         number: numbered ? (numbered === "position" ? index + 1 : (song.number ?? "")) : "",
@@ -76,29 +88,44 @@ export function createLibrary(actions, addMusic) {
     }));
   }
 
+  /**
+   * Runs action only when the user confirms the question.
+   */
+  async function ask(question, action) {
+    if (await confirmAction(question)) {
+      action();
+    }
+  }
+
   const deleteSong = {
     label: "Delete",
     name: "Delete",
-    onClick: (song) => confirm(`Delete the song "${song.title}"? This cannot be undone.`) && actions.onDelete(song.path),
+    tone: "danger",
+    onClick: (song) => ask({ title: "Delete song?", text: `"${song.title}" is deleted from the deck. This cannot be undone.`, action: "Delete" },
+      () => actions.onDelete(song.path)),
   };
   const removeEntry = {
     label: "Remove",
     name: "Remove",
-    onClick: (song) => confirm(`Remove "${song.title}" from the playlist?`) && actions.onRemove(song.path),
+    tone: "danger",
+    onClick: (song) => ask({ title: "Remove from playlist?", text: `"${song.title}" stays in the library.`, action: "Remove" },
+      () => actions.onRemove(song.path)),
   };
 
   function editButton(feature) {
-    return view.can(feature) ? [button(ui.edit ? "Done" : "Edit", () => change({ edit: !ui.edit }))] : [];
+    return view.can(feature) ? [button(ui.edit ? "Done" : "Edit", () => change({ edit: !ui.edit }), { icon: ui.edit ? "check" : "edit" })] : [];
   }
+
+  const playAll = () => button("Play all", () => actions.onPlayPaths(queueFrom(paths, paths[0], "list")), { name: "primary", icon: "play" });
 
   function deleteFolder(album) {
     const songs = songsUnder(view.songs, album.folder);
-    const question = `Delete the folder "${album.folder}"? ${songs} songs, with those in subfolders, ` +
+    const text = `"${album.folder}": ${songs} songs, with those in subfolders, ` +
       "and every other file in it are deleted. This cannot be undone.";
-    if (confirm(question)) {
+    ask({ title: "Delete folder?", text, action: "Delete folder" }, () => {
       actions.onDelete(album.folder);
       change({ open: null, edit: false });
-    }
+    });
   }
 
   function coverPicker(album) {
@@ -106,25 +133,35 @@ export function createLibrary(actions, addMusic) {
     input.type = "file";
     input.accept = "image/jpeg,image/png";
     input.addEventListener("change", () => input.files[0] && actions.onCover(album.folder, input.files[0]));
+    input.dataset.key = "Change cover";
     return element("label", "picker", element("span", "", "Change cover"), input);
   }
 
   function albumPage(album) {
     const details = [album.artist, album.year, album.songs.length === 1 ? "1 song" : `${album.songs.length} songs`];
     const head = element("div", "album-head", albumArt(album, view.coverOf(album.folder)),
-      element("div", "", element("h2", "", album.title), element("p", "", details.filter(Boolean).join(", "))));
-    const tools = [...editButton("deleteMusic")];
-    if (view.can("addToPlaylist")) {
-      tools.push(button("Add folder to playlist", () => actions.onAdd(album.songs.map((song) => song.path))));
+      element("div", "", element("h1", "", album.title), element("p", "", details.filter(Boolean).join(", "))));
+    const tools = [];
+    if (view.can("deleteMusic")) {
+      const label = ui.edit ? "Done editing" : "Edit";
+      const edit = button(label, () => change({ edit: !ui.edit }), { name: ui.edit ? "selected" : "", icon: "edit", iconOnly: true });
+      edit.dataset.key = "Edit";
+      tools.push(edit);
     }
+    if (view.can("addToPlaylist")) {
+      tools.push(button("Add folder to playlist", () => actions.onAdd(album.songs.map((song) => song.path)), { icon: "playlist", iconOnly: true }));
+    }
+    const top = element("div", "album-top",
+      button("All albums", () => change({ open: null, edit: false }), { icon: "layers" }), element("div", "album-tools", ...tools));
+    const list = [rows(album.songs, { numbered: "tag", remove: deleteSong })];
+    const edit = [];
     if (ui.edit && album.folder) {
-      tools.push(button("Delete folder", () => deleteFolder(album)));
+      list.push(button("Delete folder", () => deleteFolder(album), { name: "danger album-delete" }));
       if (view.can("changeCover") && !album.folder.includes("/")) {
-        tools.push(coverPicker(album));
+        edit.push(coverPicker(album));
       }
     }
-    header.replaceChildren(button("All albums", () => change({ open: null, edit: false })), head);
-    return [...tools, rows(album.songs, { numbered: "tag", remove: deleteSong })];
+    return { head: [top, head], play: [playAll()], edit, list };
   }
 
   function grid(albums) {
@@ -138,24 +175,26 @@ export function createLibrary(actions, addMusic) {
     const known = new Map(view.songs.map((song) => [song.path, song]));
     const songs = shown(view.playlist.map((path) => known.get(path)).filter(Boolean), { ...ui, sort: ui.order });
     const list = rows(songs, { numbered: "position", remove: removeEntry });
-    return [button("Play all", () => actions.onPlayPaths(queueFrom(paths, paths[0], "list"))),
-      ...editButton("removeFromPlaylist"), list];
+    return { play: [playAll()], edit: editButton("removeFromPlaylist"), list: [list] };
   }
 
+  /**
+   * The nodes of the open tab: album header, play buttons, edit tools and list.
+   */
   function page() {
     if (!view.songs) {
       paths = [];
-      return [element("p", "", "Loading")];
+      return { list: [element("p", "", "Loading")] };
     }
     if (ui.tab === "songs") {
-      return [...editButton("deleteMusic"), rows(shown(view.songs, ui), { numbered: false, remove: deleteSong })];
+      return { edit: editButton("deleteMusic"), list: [rows(shown(view.songs, ui), { numbered: false, remove: deleteSong })] };
     }
     if (ui.tab === "playlist") {
       return playlistPage();
     }
     const albums = albumsOf(view.songs, view.naming);
     const open = albums.find((album) => album.folder === ui.open);
-    return open ? albumPage(open) : grid(albums);
+    return open ? albumPage(open) : { list: grid(albums) };
   }
 
   /**
@@ -164,33 +203,31 @@ export function createLibrary(actions, addMusic) {
   function draw() {
     const inAlbum = ui.tab === "albums" && ui.open !== null;
     const key = JSON.stringify([ui, view.version, view.coverCount, view.naming, view.can("deleteMusic"), view.can("addToPlaylist")]);
-    add.hidden = !view.can("addMusic");
-    addMusic.element.hidden = !ui.adding || add.hidden;
-    add.textContent = ui.adding ? "Back to the library" : "Add music";
-    for (const node of [tab.element, search, filters, header, mode.element, content]) {
-      node.hidden = ui.adding;
-    }
-    if (inAlbum) {
-      tab.element.hidden = search.hidden = filters.hidden = true;
-    } else {
-      header.hidden = true;
-    }
+    const adding = ui.adding && view.can("addMusic");
+    add.hidden = !view.can("addMusic") || adding;
+    back.hidden = addMusic.controls.hidden = planCard.hidden = !adding;
+    add.parentElement.hidden = !view.can("addMusic");
+    browse.hidden = adding || inAlbum;
+    list.hidden = adding;
     tab.update(ui.tab, true);
     mode.update(currentMode(), true);
-    mode.element.hidden ||= ui.tab === "albums" && !inAlbum;
     if (key !== drawn) {
       drawn = key;
       const songs = view.songs ?? [];
       fill(sort, "Sort", ui.tab === "playlist" ? [["", "Playlist"], ...sorts] : sorts, ui.tab === "playlist" ? ui.order : ui.sort);
       fill(genre, "Genre", [["", "All"], ...genresOf(songs).map((each) => [each, each])], ui.genre);
-      const focused = content.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-      header.replaceChildren();
-      content.replaceChildren(...page());
+      const focused = main.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+      const next = page();
+      header.replaceChildren(...(next.head ?? []));
+      playSlot.replaceChildren(...(next.play ?? []));
+      editSlot.replaceChildren(...(next.edit ?? []));
+      content.replaceChildren(...next.list);
       if (focused) {
-        content.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+        main.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
       }
     }
-    markPlaying(content, view.path, view.elapsed);
+    pick.hidden = adding || (ui.tab === "albums" && !inAlbum);
+    markPlaying(content, view.path);
   }
 
   function update(next) {
@@ -207,4 +244,3 @@ export function createLibrary(actions, addMusic) {
 
   return { element: main, update, start };
 }
-

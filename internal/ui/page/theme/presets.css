@@ -1,0 +1,27 @@
+:root,
+:root[data-preset="cream"] {
+  --color-background: #f6f3ea;
+  --color-card: #fcfaf5;
+  --color-button: #f3eee1;
+  --color-text: #24211c;
+  --color-accent: #964e00;
+  --color-danger: #a92a1f;
+}
+
+:root[data-preset="white"] {
+  --color-background: #f7f7f7;
+  --color-card: #ffffff;
+  --color-button: #f4f4f4;
+  --color-text: #1b1b1b;
+  --color-accent: #964e00;
+  --color-danger: #a92a1f;
+}
+
+:root[data-preset="dark"] {
+  --color-background: #171410;
+  --color-card: #221f19;
+  --color-button: #332e26;
+  --color-text: #f2ede3;
+  --color-accent: #f2a359;
+  --color-danger: #ff9086;
+}

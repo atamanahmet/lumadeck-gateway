@@ -90,6 +90,49 @@ export function describeBar(model, songs, onLibrary) {
 }
 
 /**
+ * What the player controls. On the disc page that is the CD, on other pages see
+ * describeBar.
+ */
+export function describeControls(model, songs, page) {
+  if (page !== "disc") {
+    return describeBar(model, songs, page === "library");
+  }
+  const cd = describePlayer(model);
+  const track = cd.tracks.find(({ number }) => number === cd.track);
+  return {
+    ...cd,
+    hidden: false,
+    now: track ? { title: cd.title, length_ms: track.length_ms } : null,
+    seek: null,
+  };
+}
+
+/**
+ * The name, artist and source of what plays.
+ */
+export function describeNow(model, songs) {
+  const playback = describePlayback(model);
+  if (playback.path) {
+    const song = songs?.find(({ path }) => path === playback.path);
+    return {
+      title: song?.title ?? playback.path.slice(playback.path.lastIndexOf("/") + 1),
+      artist: song?.artist ?? "",
+      from: song?.album ? `${song.album}, from the library` : "From the library",
+    };
+  }
+  const cd = describePlayer(model);
+  const track = cd.tracks.find(({ number }) => number === cd.track);
+  if (!track) {
+    return { title: cd.wide.title, artist: cd.wide.subtitle, from: "" };
+  }
+  return {
+    title: cd.title,
+    artist: track.artist ?? cd.wide.subtitle,
+    from: `${cd.wide.title}, CD track ${track.number}`,
+  };
+}
+
+/**
  * Turns the player events into what the disc view shows.
  */
 export function describePlayer({ up, state, disc }) {
@@ -105,11 +148,14 @@ export function describePlayer({ up, state, disc }) {
     subtitle: [track?.artist ?? album?.artist, track ? album?.title : null].filter(Boolean).join(", "),
     notice: noticeText(up, state),
     tracks,
+    wide: {
+      title: album?.title ?? (tracks.length ? "Audio CD" : "Nothing playing"),
+      subtitle: album?.artist ?? "",
+    },
     releases: current?.candidates ?? [],
     release: album?.release ?? "",
     track: track?.number ?? null,
     elapsed: track ? state.position_ms : 0,
-    progress: track?.length_ms ? Math.min(1, state.position_ms / track.length_ms) : 0,
     playing: running && !files,
     stopped: state?.status === "stopped",
     locked: files,

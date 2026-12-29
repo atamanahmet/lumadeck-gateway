@@ -8,7 +8,8 @@
 
 .slider input {
   flex: 1;
-  height: var(--slider-height);
+  min-width: 0;
+  height: var(--size-touch);
   margin: 0;
   appearance: none;
   background: transparent;
@@ -17,37 +18,41 @@
 
 .slider input::-webkit-slider-runnable-track {
   height: var(--slider-bar-height);
-  border-radius: var(--slider-radius);
-  background: linear-gradient(to right, var(--slider-fill) var(--level), var(--slider-track) var(--level));
+  border-radius: var(--slider-bar-height);
+  background: linear-gradient(to right, var(--color-accent-bright) var(--level), var(--color-line) var(--level));
+  box-shadow: var(--bevel-sunken);
 }
 
 .slider input::-webkit-slider-thumb {
   appearance: none;
-  width: var(--slider-thumb-width);
-  height: var(--slider-thumb-height);
-  margin-top: calc((var(--slider-bar-height) - var(--slider-thumb-height)) / 2);
-  border-radius: var(--slider-radius);
-  background: var(--slider-thumb);
+  width: var(--slider-thumb);
+  height: var(--slider-thumb);
+  margin-top: calc((var(--slider-bar-height) - var(--slider-thumb)) / 2);
+  border: var(--border-thin) solid var(--color-edge-deep);
+  border-radius: var(--radius-round);
+  background: var(--surface-raised);
+  box-shadow: var(--bevel-raised);
 }
 
 .slider input::-moz-range-track {
   height: var(--slider-bar-height);
-  border-radius: var(--slider-radius);
-  background: var(--slider-track);
+  border-radius: var(--slider-bar-height);
+  background: var(--color-line);
 }
 
 .slider input::-moz-range-progress {
   height: var(--slider-bar-height);
-  border-radius: var(--slider-radius);
-  background: var(--slider-fill);
+  border-radius: var(--slider-bar-height);
+  background: var(--color-accent-bright);
 }
 
 .slider input::-moz-range-thumb {
-  width: var(--slider-thumb-width);
-  height: var(--slider-thumb-height);
-  border: 0;
-  border-radius: var(--slider-radius);
-  background: var(--slider-thumb);
+  width: var(--slider-thumb);
+  height: var(--slider-thumb);
+  border: var(--border-thin) solid var(--color-edge-deep);
+  border-radius: var(--radius-round);
+  background: var(--color-top);
+  box-shadow: var(--bevel-raised);
 }
 
 .slider input:disabled {

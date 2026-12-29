@@ -1,4 +1,8 @@
-export function createNav(pages) {
+import { icon } from "../icons.js";
+import { createButton } from "./button.js";
+import { element as create } from "./element.js";
+
+export function createNav(pages, { onTheme }) {
   const element = document.createElement("nav");
   element.className = "nav";
   const links = pages.map(([name, text]) => {
@@ -8,9 +12,11 @@ export function createNav(pages) {
     link.textContent = text;
     return link;
   });
-  element.append(...links);
+  const theme = createButton({ name: "theme-toggle", icon: "moon", onClick: onTheme });
+  let shownMode = "";
+  element.append(create("div", "nav-links", ...links), create("span", "badge", "HI-FI DECK"), theme);
 
-  function update({ current, names }) {
+  function update({ current, names, mode }) {
     for (const link of links) {
       link.hidden = !names.includes(link.dataset.page);
       if (link.dataset.page === current) {
@@ -18,6 +24,12 @@ export function createNav(pages) {
       } else {
         link.removeAttribute("aria-current");
       }
+    }
+    if (mode !== shownMode) {
+      shownMode = mode;
+      const dark = mode === "dark";
+      theme.replaceChildren(icon(dark ? "sun" : "moon"));
+      theme.setAttribute("aria-label", dark ? "Switch to light colors" : "Switch to dark colors");
     }
   }
 

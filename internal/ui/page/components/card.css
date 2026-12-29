@@ -1,0 +1,20 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--border-thin) solid var(--color-card-edge);
+  border-bottom: var(--edge-depth) solid var(--color-card-edge);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--bevel-card);
+}
+
+.card > * {
+  flex-shrink: 0;
+}
+
+.section p:empty {
+  display: none;
+}

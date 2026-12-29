@@ -1,0 +1,61 @@
+:root {
+  color-scheme: light;
+
+  --tint: 10%;
+  --lift: 0.13;
+  --shine: 55%;
+  --shade: 5%;
+  --highlight: 80%;
+  --shadow-strength: 16%;
+
+  --accent: var(--cover-accent, var(--color-accent));
+  --color-accent-bright: oklch(from var(--accent) calc(l + var(--lift)) calc(c * 1.15) h);
+  --color-tint: color-mix(in srgb, var(--accent) var(--tint), var(--color-card));
+  --color-muted: color-mix(in srgb, var(--color-text) 74%, var(--color-card));
+  --color-line: color-mix(in srgb, var(--color-text) 10%, var(--color-card));
+  --color-sunken: color-mix(in srgb, var(--color-text) 6%, var(--color-card));
+  --color-warm: color-mix(in srgb, var(--color-accent-bright) 30%, var(--color-button));
+  --color-edge: color-mix(in srgb, var(--color-text) 16%, var(--color-warm));
+  --color-edge-deep: color-mix(in srgb, var(--color-text) 30%, var(--color-warm));
+  --color-card-edge: color-mix(in srgb, var(--color-text) 6%, color-mix(in srgb, var(--color-accent-bright) 16%, var(--color-card)));
+  --color-top: color-mix(in srgb, white var(--shine), var(--color-button));
+  --color-bottom: color-mix(in srgb, black var(--shade), var(--color-button));
+  --color-highlight: color-mix(in srgb, white var(--highlight), transparent);
+  --color-cast: color-mix(in srgb, black 80%, var(--color-accent-bright));
+  --color-shadow: color-mix(in srgb, var(--color-cast) var(--shadow-strength), transparent);
+  --color-glow: color-mix(in srgb, var(--color-accent-bright) 45%, transparent);
+
+  --surface-raised: linear-gradient(var(--color-top), var(--color-bottom));
+  --surface-selected: linear-gradient(color-mix(in srgb, var(--color-accent-bright) 20%, var(--color-top)), color-mix(in srgb, var(--color-accent-bright) 36%, var(--color-bottom)));
+  --bevel-raised: inset 0 1px 0 var(--color-highlight), 0 1px 2px var(--color-shadow), 0 3px 6px var(--color-shadow);
+  --bevel-selected: inset 0 1px 0 var(--color-highlight), 0 2px 4px var(--color-shadow), 0 0 10px var(--color-glow);
+  --bevel-pressed: inset 0 2px 5px var(--color-shadow), inset 0 1px 2px var(--color-shadow);
+  --bevel-card: inset 0 0 0 2px var(--color-highlight), 0 1px 3px var(--color-shadow), 0 6px 14px color-mix(in srgb, var(--color-shadow) 60%, transparent);
+  --bevel-sunken: inset 0 1px 3px var(--color-shadow);
+}
+
+:root[data-tone="dark"] {
+  color-scheme: dark;
+
+  --tint: 16%;
+  --lift: 0;
+  --shine: 7%;
+  --shade: 14%;
+  --highlight: 9%;
+  --shadow-strength: 55%;
+}
+
+:root {
+  --color-focus: color-mix(in srgb, var(--color-text) 40%, var(--accent));
+  --color-backdrop: rgb(0 0 0 / 0.5);
+  --color-alert: #ffffff;
+  --color-alert-text: #1b1b1b;
+  --color-record: #221f1c;
+  --color-groove: #56504a;
+  --color-arm: #9b938a;
+  --color-spindle: #ffffff;
+  --wheel-hues: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  --wheel-middle: radial-gradient(closest-side, #ffffff, rgb(255 255 255 / 0));
+  --wheel-ring: #ffffff;
+  --wheel-outline: #000000;
+}

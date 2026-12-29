@@ -21,7 +21,7 @@ const errors = {
     already_exists: "An animation with this name exists. Rename the file.",
     too_large: "The file is too large. Pick a smaller GIF.",
     no_space: "No room for more animations. Remove one first.",
-    bad_animation: "The screen cannot show this file. Pick a GIF of up to 480 x 480 and 4 MiB, without plain text blocks. Long animations may be refused.",
+    bad_animation: "The screen cannot show this file. It takes a GIF of up to 480 x 480 and 4 MiB after shrinking, without plain text blocks. Long animations may be refused.",
     unavailable: "The screen cannot do that now. Check that the screen and the player run on the deck.",
     not_allowed: "Your role does not allow this.",
     internal: "Something went wrong on the deck. Try again.",

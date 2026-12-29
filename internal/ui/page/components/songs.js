@@ -13,11 +13,10 @@ export function songRow(song, { number = "", onPlay, actions }) {
   button.type = "button";
   button.dataset.key = `play ${song.path}`;
   button.dataset.path = song.path;
-  button.dataset.length = song.length_ms ?? "";
   button.addEventListener("click", onPlay);
 
-  const extra = actions.map(({ label, name, onClick }) => {
-    const action = createButton({ label, name: "song-action", onClick });
+  const extra = actions.map(({ label, name, icon, tone = "", onClick }) => {
+    const action = createButton({ label, icon, name: `song-action ${tone}`, onClick });
     action.setAttribute("aria-label", `${name} ${song.title}`);
     action.dataset.key = `${name} ${song.path}`;
     return action;
@@ -26,13 +25,10 @@ export function songRow(song, { number = "", onPlay, actions }) {
 }
 
 /**
- * Fills the row of the playing file.
+ * Marks the row of the playing file.
  */
-export function markPlaying(list, path, elapsed) {
+export function markPlaying(list, path) {
   for (const button of list.querySelectorAll(".song")) {
-    const playing = button.dataset.path === path;
-    const length = Number(button.dataset.length);
-    button.setAttribute("aria-current", String(playing));
-    button.style.setProperty("--progress", `${playing && length ? Math.min(100, (elapsed / length) * 100) : 0}%`);
+    button.setAttribute("aria-current", String(button.dataset.path === path));
   }
 }

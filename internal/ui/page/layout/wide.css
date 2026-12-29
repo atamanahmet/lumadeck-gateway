@@ -1,57 +1,185 @@
-body {
-  max-width: var(--size-page-wide);
+:root {
+  --page-edge: 2rem;
+  --column-gap: 1.875rem;
 }
 
 .nav {
-  --nav-gap: var(--space-5);
-  --nav-text: var(--text-body);
-  --nav-justify: flex-start;
-  --nav-padding: var(--page-padding);
+  gap: var(--space-5);
+  height: auto;
+  padding: 0 var(--page-edge);
+  font-size: var(--text-body);
+}
+
+.nav-links {
+  justify-content: flex-start;
+  gap: var(--space-5);
+}
+
+.badge {
+  display: block;
+}
+
+.page,
+.tab-panel {
+  display: grid;
+  grid-template-columns: var(--size-side) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: var(--column-gap);
 }
 
 .page {
-  align-items: start;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: var(--page-edge);
+  overflow: hidden;
 }
 
-.gallery {
-  grid-template-columns: minmax(0, 1fr);
+.side,
+.main {
+  min-height: 0;
+  margin: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  overflow-y: auto;
+  gap: var(--space-4);
 }
 
-.deck {
-  grid-template-areas:
-    "power    devices"
-    "terminal devices";
-  grid-template-rows: auto 1fr;
+.side:not(:has(> :not([hidden]))) + .main {
+  grid-column: 1 / -1;
 }
 
-.deck > .power { grid-area: power; }
-.deck > .devices { grid-area: devices; }
-.deck > .terminal { grid-area: terminal; }
+.main > .card:not([hidden]):last-of-type {
+  flex: 1 0 auto;
+}
 
-.settings > .picture {
+.main > .track-card:last-of-type,
+.main > .library-list,
+.main > .library-plan {
+  flex: 1 1 0 !important;
+  min-height: 0;
+}
+
+.track-card .tracks {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.library-list,
+.library-plan {
+  overflow-y: auto;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--column-gap);
+}
+
+.settings > .tabs {
+  align-self: flex-start;
+  min-width: min(var(--size-tabs), 100%);
+}
+
+.settings > .tab-panel {
+  flex: 1;
+  min-height: 0;
+}
+
+.section.colors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  column-gap: var(--column-gap);
+}
+
+.colors > h2,
+.colors > .warnings {
+  grid-column: 1 / -1;
+}
+
+.colors > .color-chips {
   grid-row: span 2;
+  align-content: start;
 }
 
-.disc {
-  column-gap: var(--page-gap);
-  grid-template-columns: minmax(0, 2.4fr) repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto minmax(var(--size-tracks-min), 1fr) auto auto auto;
-  grid-template-areas:
-    "cover titles    titles"
-    "cover tracks    tracks"
-    "cover volume    volume"
-    "cover transport transport"
-    "cover shuffle   eject";
+.picture-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--column-gap);
 }
 
-.disc > .release {
-  grid-column: 2 / -1;
+.picture-controls > :not(.slider) {
+  grid-column: 1 / -1;
 }
 
-.disc > .cover {
-  align-self: start;
-  margin-inline-end: var(--page-gap-wide);
-  width: var(--size-cover-wide);
+.disc > .side {
+  container-type: size;
+}
+
+.disc .cover-card {
+  width: min(100cqw, 100cqh);
+  padding: var(--space-4);
+}
+
+.wide-only {
+  display: -webkit-box !important;
+}
+
+.phone-only {
+  display: none !important;
+}
+
+.page:has(~ .dock:not([hidden])) {
+  padding-bottom: var(--space-5);
+}
+
+.dock {
+  display: grid;
+  grid-template-columns: var(--size-side) minmax(0, 1fr);
+  column-gap: var(--column-gap);
+  padding: var(--space-2) var(--page-edge) var(--page-edge);
+}
+
+.dock .now {
+  display: flex;
+}
+
+.dock .player {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+}
+
+.player-now {
+  display: none;
+}
+
+.player-side {
+  align-self: stretch;
+  padding-left: var(--space-5);
+  border-left: var(--border-thin) solid var(--color-line);
+}
+
+.player-buttons {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, var(--size-transport-column));
+}
+
+.player-buttons .button-label {
+  position: static;
+  width: auto;
   height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
+.player-buttons .shuffle,
+.player-buttons .eject {
+  grid-column: span 2;
+  min-height: var(--size-touch);
+}
+
+.player-buttons:has(.eject[hidden]) .shuffle {
+  grid-column: 1 / -1;
 }

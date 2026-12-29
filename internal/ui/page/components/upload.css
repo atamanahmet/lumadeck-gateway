@@ -1,28 +1,20 @@
 .upload {
   display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
 }
 
+.upload label,
 .upload-hint {
   display: block;
 }
 
-.upload input {
-  display: block;
-  width: 100%;
-  min-height: var(--size-touch);
-  margin-top: var(--space-1);
+.upload-hint {
+  margin: var(--space-1) 0 var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-small);
 }
 
-.upload input::file-selector-button {
-  min-height: var(--size-touch);
-  margin-right: var(--space-3);
-  padding: 0 var(--space-4);
-  border: var(--border-thin) solid var(--button-border-color);
-  border-radius: var(--button-radius);
-  background: var(--button-background);
-  color: var(--button-text);
-  font: inherit;
-  cursor: pointer;
+.upload p:empty {
+  display: none;
 }

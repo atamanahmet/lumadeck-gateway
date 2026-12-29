@@ -1,0 +1,46 @@
+.now {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.now-disc {
+  width: var(--size-disc-icon);
+  height: var(--size-disc-icon);
+}
+
+.now-text {
+  min-width: 0;
+}
+
+.now-title {
+  font-size: var(--text-body);
+}
+
+.now-from {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.record {
+  fill: var(--color-record);
+}
+
+.groove {
+  fill: none;
+  stroke: var(--color-groove);
+}
+
+.label {
+  fill: var(--color-accent-bright);
+}
+
+.spindle {
+  fill: var(--color-spindle);
+}
+
+.arm {
+  fill: none;
+  stroke: var(--color-arm);
+  stroke-width: 3;
+}

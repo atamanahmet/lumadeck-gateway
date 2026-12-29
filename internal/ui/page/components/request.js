@@ -1,11 +1,12 @@
 import { createButton } from "./button.js";
+import { confirmAction } from "./dialog.js";
 
 /**
  * Asks an admin to answer the device that wants to join.
  */
 export function createRequest({ onAccept, onReject }) {
   const element = document.createElement("div");
-  element.className = "request";
+  element.className = "request card";
   const text = document.createElement("p");
   text.setAttribute("role", "status");
   const buttons = document.createElement("div");
@@ -13,9 +14,11 @@ export function createRequest({ onAccept, onReject }) {
   let number = "";
 
   for (const role of ["guest", "user", "admin"]) {
-    const onClick = () => {
-      if (role !== "admin" || confirm("An admin has full control of the Pi. Accept as admin?")) {
-        onAccept(number, role);
+    const onClick = async () => {
+      const asked = number;
+      const question = { title: "Accept as admin?", text: "An admin has full control of the Pi.", action: "Accept as admin" };
+      if (role !== "admin" || await confirmAction(question)) {
+        onAccept(asked, role);
       }
     };
     const button = createButton({ label: role[0].toUpperCase() + role.slice(1), name: `accept-${role}`, onClick });

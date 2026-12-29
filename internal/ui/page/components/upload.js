@@ -17,7 +17,7 @@ export function createUpload({ label, hint, accept, multiple, onUpload, attempt 
     caption.append(limits);
   }
   caption.append(input);
-  const button = createButton({ label: "Upload", name: "upload-send", onClick: () => {} });
+  const button = createButton({ label: "Upload", name: "upload-send primary", onClick: () => {} });
   button.type = "submit";
   const progress = document.createElement("p");
   progress.setAttribute("role", "status");

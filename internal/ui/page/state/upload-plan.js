@@ -1,3 +1,4 @@
+import { mainArtist } from "./library.js";
 import { createProgress } from "./upload-progress.js";
 
 const nameBytes = 200;
@@ -23,8 +24,7 @@ const lower = (value) => value?.toLowerCase() ?? "";
 
 function albumName(items) {
   const { album, albumartist } = items[0].tags;
-  const artists = new Map(items.filter(({ tags }) => tags.artist).map(({ tags }) => [lower(tags.artist), tags.artist]));
-  const artist = albumartist ?? (artists.size > 1 ? "Various artists" : [...artists.values()][0]);
+  const artist = albumartist ?? mainArtist(items.map(({ tags }) => tags.artist));
   return artist ? `${artist} - ${album}` : album;
 }
 

@@ -14,9 +14,22 @@ function shared(songs, field) {
   return songs.every((song) => song[field] === first) ? first : null;
 }
 
-function artistOf(songs) {
-  const artists = new Set(songs.map((song) => song.artist).filter(Boolean));
-  return artists.size > 1 ? various : ([...artists][0] ?? null);
+const joiner = /^(?:\s*(?:,|&)|\s+(?:with|and|feat\.?|ft\.?|featuring)\s)/i;
+
+/**
+ * The one artist of an album. An artist whose name starts all the others, then
+ * "with", "&" and the like, is the album artist.
+ */
+export function mainArtist(names) {
+  const artists = [...new Map(names.filter(Boolean).map((name) => [name.toLowerCase(), name])).values()];
+  const lead = artists.toSorted((a, b) => a.length - b.length)[0];
+  if (!lead) {
+    return null;
+  }
+  const start = lead.toLowerCase();
+  const leads = artists.every((name) => name === lead
+    || (name.toLowerCase().startsWith(start) && joiner.test(name.slice(lead.length))));
+  return leads ? lead : various;
 }
 
 const inAlbumOrder = (a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.title.localeCompare(b.title);
@@ -30,7 +43,7 @@ export function albumsOf(songs, naming) {
   return [...folders].map(([folder, list]) => ({
     folder,
     title: (naming === "tag" && folder && shared(list, "album")) || lastPart(folder),
-    artist: artistOf(list),
+    artist: mainArtist(list.map((song) => song.artist)),
     year: shared(list, "year"),
     plays: list.reduce((sum, song) => sum + song.plays, 0),
     added: Math.max(...list.map((song) => song.added)),

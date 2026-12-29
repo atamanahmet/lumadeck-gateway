@@ -2,7 +2,7 @@ import { coverName, existingFolder, fileStatus, filesOf, folderName, planFolders
 import { canPickFolders } from "../state/platform.js";
 import { flacTags } from "../state/tags.js";
 import { createProgress } from "../state/upload-progress.js";
-import { createButton } from "./button.js";
+import { createButton, setLabel } from "./button.js";
 import { element } from "./element.js";
 import { createUploadProgress } from "./upload-progress.js";
 
@@ -27,7 +27,7 @@ function fileInput({ accept = "", multiple = false, folder = false }, onPick) {
 function pickButton(label, options, onPick) {
   const input = fileInput(options, onPick);
   input.hidden = true;
-  return element("div", "add-pick", createButton({ label, name: "add-pick-button", onClick: () => input.click() }), input);
+  return element("div", "add-pick", createButton({ label, name: "add-pick-button", icon: label === "Add files" ? "plus" : "folder", onClick: () => input.click() }), input);
 }
 
 function count(number) {
@@ -87,12 +87,12 @@ export function createAddMusic({ api, onDone, attempt }) {
   note.setAttribute("role", "alert");
   const report = element("ul", "plan-report");
   const progress = createUploadProgress();
-  const send = createButton({ label: "Upload", name: "plan-send", onClick: () => upload() });
+  const send = createButton({ label: "Upload", name: "plan-send primary", onClick: () => upload() });
   const files = pickButton("Add files", { multiple: true }, (picked) => attempt(() => read(picked, planFiles)));
   const folder = pickButton("Add a folder", { folder: true }, (picked) => attempt(() => readFolder(picked)));
   folder.hidden = !canPickFolders(navigator, HTMLInputElement.prototype);
-  const panel = element("div", "add-music",
-    element("p", "", "Any file can be added. The player shows only FLAC."), element("div", "add-actions", files, folder), note, list, send, progress.element, status, report);
+  const controls = element("div", "add-music",
+    element("p", "", "Any file can be added. The player shows only FLAC."), element("div", "add-actions", files, folder), note, send, progress.element, status, report);
   send.hidden = true;
 
   async function describe(entry, box) {
@@ -160,7 +160,7 @@ export function createAddMusic({ api, onDone, attempt }) {
       await card(entry);
     }
     status.textContent = "";
-    send.textContent = `Upload ${count(plan.reduce((sum, entry) => sum + entry.files.length, 0))}`;
+    setLabel(send, `Upload ${count(plan.reduce((sum, entry) => sum + entry.files.length, 0))}`);
     send.hidden = !plan.length;
   }
 
@@ -193,5 +193,5 @@ export function createAddMusic({ api, onDone, attempt }) {
     });
   }
 
-  return { element: panel };
+  return { controls, plan: list };
 }

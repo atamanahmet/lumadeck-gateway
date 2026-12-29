@@ -1,4 +1,6 @@
+import { icon } from "../icons.js";
 import { createButton } from "./button.js";
+import { element as create } from "./element.js";
 
 /**
  * A list of names, each with its own buttons.
@@ -11,7 +13,7 @@ export function createRows({ empty }) {
   element.append(list, note);
   let shown = "";
 
-  function row({ title, detail, image, actions }) {
+  function row({ title, detail, image, badge, actions }) {
     const item = document.createElement("li");
     const name = document.createElement("span");
     name.className = "rows-title";
@@ -25,10 +27,12 @@ export function createRows({ empty }) {
       picture.alt = "";
       item.prepend(picture);
     }
+    if (badge) {
+      item.append(create("span", "in-use", icon("check"), badge));
+    }
     for (const action of actions) {
-      const button = createButton({ label: action.label, name: "rows-action", onClick: action.onClick });
+      const button = createButton({ label: action.label, name: `rows-action ${action.tone ?? ""}`, onClick: action.onClick });
       button.setAttribute("aria-label", `${action.label} ${title}`);
-      button.setAttribute("aria-current", String(action.current ?? false));
       item.append(button);
     }
     return item;

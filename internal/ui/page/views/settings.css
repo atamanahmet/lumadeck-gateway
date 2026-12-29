@@ -1,7 +1,16 @@
+.picture-controls,
+.picture-fit,
+.device,
+.network {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .picture-controls .slider {
   display: grid;
   grid-template-columns: 1fr auto;
-  margin-top: var(--space-2);
+  gap: 0 var(--space-3);
   font-size: var(--text-body);
 }
 
@@ -16,15 +25,87 @@
   grid-column: 2;
 }
 
-.picture-controls .button {
-  width: 100%;
-  margin-top: var(--space-3);
+.color-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
-.picture-fit .choice {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.color-chip {
+  flex: 1 1 var(--size-control-min);
+  justify-content: flex-start;
 }
 
-.section .field {
-  margin: var(--space-3) 0 var(--space-2);
+.color-chips .color-chip {
+  min-width: auto;
+}
+
+.swatch {
+  flex: none;
+  width: var(--size-swatch);
+  height: var(--size-swatch);
+  border: var(--border-thin) solid var(--color-edge-deep);
+  border-radius: var(--radius-round);
+  background: var(--swatch);
+}
+
+.warnings,
+.warning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.warnings:empty {
+  display: none;
+}
+
+.warning {
+  align-items: flex-start;
+  padding: var(--space-3);
+  border-left: var(--mark-width) solid var(--color-accent-bright);
+  border-radius: var(--radius-small);
+  outline: var(--border-thin) solid var(--color-alert-text);
+  background: var(--color-alert);
+  color: var(--color-alert-text);
+}
+
+.warning .button {
+  background: var(--color-alert);
+  color: var(--color-alert-text);
+}
+
+.font-message:not(:empty) {
+  color: var(--color-danger);
+  font-weight: var(--weight-strong);
+}
+
+.font-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.font-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.font-list strong {
+  flex: 1;
+  min-width: 0;
+}
+
+.font-sample {
+  order: 1;
+  flex-basis: 100%;
+  font-size: var(--text-heading);
+}
+
+.font-sample.system {
+  font-family: var(--font-system);
 }

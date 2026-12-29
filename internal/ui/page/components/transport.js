@@ -2,22 +2,19 @@ import { icon } from "../icons.js";
 import { createButton } from "./button.js";
 
 export function createTransport({ onPrevious, onPlay, onPause, onNext, onStop }) {
-  const element = document.createElement("div");
-  element.className = "transport";
   let playing = null;
 
   function iconButton(name, label, onClick) {
-    const button = createButton({ label: "", name: `transport-${name}`, onClick });
+    const button = createButton({ name: `transport-${name}`, icon: name, onClick });
     button.setAttribute("aria-label", label);
-    button.append(icon(name));
     return button;
   }
 
   const previous = iconButton("previous", "Previous track", onPrevious);
   const play = iconButton("play", "Play", () => (playing ? onPause() : onPlay()));
+  play.classList.add("primary");
   const next = iconButton("next", "Next track", onNext);
   const stop = iconButton("stop", "Stop", onStop);
-  element.append(previous, play, next, stop);
 
   function update(view) {
     play.disabled = !view.ready;
@@ -31,5 +28,5 @@ export function createTransport({ onPrevious, onPlay, onPause, onNext, onStop })
     play.setAttribute("aria-label", playing ? "Pause" : "Play");
   }
 
-  return { element, update };
+  return { buttons: [previous, play, next, stop], update };
 }

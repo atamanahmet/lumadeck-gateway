@@ -1,26 +1,16 @@
 .join {
-  padding: var(--page-padding);
+  display: flex;
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4);
 }
 
-.join h1 {
-  font-family: var(--font-title);
-  font-size: var(--text-title);
-  font-stretch: var(--stretch-title);
-  font-weight: var(--weight-title);
+.join-card {
+  width: min(var(--size-dialog), 100%);
+  margin: auto;
 }
 
 .join form {
   display: grid;
-  gap: var(--page-gap);
-}
-
-.join input {
-  display: block;
-  width: 100%;
-  min-height: var(--size-touch);
-  margin-top: var(--space-1);
-  padding: 0 var(--space-3);
-  border: var(--input-border-width) solid var(--color-text);
-  border-radius: var(--input-radius);
-  background: transparent;
+  gap: var(--space-3);
 }

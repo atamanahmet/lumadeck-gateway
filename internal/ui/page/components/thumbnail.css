@@ -3,28 +3,12 @@
   width: 100%;
   max-width: var(--size-thumbnail);
   aspect-ratio: 1;
+  align-self: center;
   object-fit: scale-down;
+  border-radius: var(--radius-small);
   background: black;
 }
 
-.mode .thumbnail {
-  margin-top: var(--space-3);
-}
-
-.gallery .rows ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(var(--size-thumbnail), 100%), 1fr));
-  gap: var(--space-4);
-}
-
-.gallery .rows li {
-  align-content: start;
-}
-
-.gallery .rows-title {
-  flex-basis: 100%;
-}
-
-.gallery .rows li span:empty {
-  display: none;
+.rows .thumbnail {
+  width: var(--size-thumbnail-row);
 }

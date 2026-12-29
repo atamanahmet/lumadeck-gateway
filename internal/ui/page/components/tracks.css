@@ -1,50 +1,65 @@
 .tracks {
   margin: 0;
-  padding: 0;
-  overflow-y: auto;
+  padding: var(--space-1);
   list-style: none;
   font-variant-numeric: tabular-nums;
 }
 
-.track {
+.track,
+.song {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: var(--track-height);
-  padding: 0 var(--space-1);
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--size-touch);
+  padding: var(--space-1) var(--space-2);
   border: 0;
-  border-bottom: var(--track-line-width) solid var(--track-line);
-  border-radius: var(--track-radius);
   background: transparent;
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.track span:first-child {
-  min-width: var(--track-number-width);
+.tracks li,
+.song-list li {
+  border: var(--border-thin) solid transparent;
+  border-bottom-color: var(--color-line);
 }
 
-.track span:last-child {
-  margin-left: auto;
+.track {
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.track span:first-child,
+.song-number {
+  min-width: var(--size-track-number);
+  text-align: center;
 }
 
 .track span:nth-child(2) {
-  flex: 1 1 var(--track-title-min);
+  flex: 1 1 var(--size-item-min);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.track:focus-visible {
-  outline-offset: calc(-1 * var(--focus-width));
+.track span:last-child {
+  margin-left: auto;
 }
 
-.track[aria-current="true"] {
-  background: linear-gradient(to right, var(--track-current-fill) var(--progress), transparent var(--progress));
-  color: var(--track-current-text);
+.tracks li:has([aria-current="true"]),
+.song-list li:has([aria-current="true"]) {
+  border-color: color-mix(in srgb, var(--color-accent-bright) 60%, transparent);
+  border-radius: var(--radius-control);
+  background: var(--color-tint);
+  box-shadow: 0 0 10px var(--color-glow);
+  color: var(--accent);
+  font-weight: var(--weight-title);
+}
+
+.track[aria-current="true"],
+.song[aria-current="true"] {
   font-weight: var(--weight-title);
 }

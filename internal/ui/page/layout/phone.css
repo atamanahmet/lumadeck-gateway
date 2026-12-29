@@ -1,37 +1,66 @@
 .page {
-  display: grid;
+  display: flex;
   flex: 1;
-  align-content: start;
+  flex-direction: column;
+  gap: var(--space-3);
   min-height: 0;
   overflow-y: auto;
-  gap: var(--page-gap-wide);
-  padding: var(--page-padding);
-  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-3);
 }
 
-.disc {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  padding: var(--page-padding);
-  column-gap: var(--page-gap);
-  row-gap: var(--page-gap);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto auto minmax(var(--size-tracks-min), 1fr) auto auto auto;
-  grid-template-areas:
-    "cover     cover"
-    "titles    titles"
-    "tracks    tracks"
-    "volume    volume"
-    "transport transport"
-    "shuffle   eject";
+.side,
+.main,
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.disc > .cover { grid-area: cover; }
-.disc > .titles { grid-area: titles; }
-.disc > .tracks { grid-area: tracks; }
-.disc > .volume { grid-area: volume; }
-.disc > .transport { grid-area: transport; }
-.disc > .shuffle { grid-area: shuffle; }
-.disc > .eject { grid-area: eject; }
-.disc > .release { grid-column: 1 / -1; }
+.page > *,
+.tab-panel > *,
+.side > *,
+.main > * {
+  flex-shrink: 0;
+}
+
+.side:not(:has(> :not([hidden]))),
+.main:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.disc .cover-card {
+  align-self: center;
+  width: var(--size-cover-phone);
+  padding: var(--space-2);
+}
+
+.wide-only {
+  display: none !important;
+}
+
+.dock {
+  flex: none;
+}
+
+.dock .now,
+.badge {
+  display: none;
+}
+
+.dock .player {
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+.player-buttons {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.player-buttons .button-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
