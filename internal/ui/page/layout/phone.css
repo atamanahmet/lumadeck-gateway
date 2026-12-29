@@ -31,8 +31,8 @@
 
 .disc .cover-card {
   align-self: center;
-  width: var(--size-cover-phone);
-  padding: var(--space-2);
+  width: min(100%, var(--size-cover-phone));
+  padding: var(--space-3);
 }
 
 .wide-only {
@@ -44,7 +44,7 @@
 }
 
 .dock .now,
-.badge {
+.nameplate {
   display: none;
 }
 

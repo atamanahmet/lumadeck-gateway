@@ -32,7 +32,12 @@ export function createDeck(actions) {
   link.rel = "noopener";
   const terminal = createSection({ title: "Terminal", name: "terminal" }, link);
 
-  const page = createPage("deck", [power, terminal], [devices]);
+  const meter = element("progress", "storage-meter");
+  meter.setAttribute("aria-label", "Space used on the deck");
+  const space = element("p", "storage-text");
+  const storage = createSection({ title: "Storage", name: "storage" }, meter, space);
+
+  const page = createPage("deck", [power, storage, terminal], [devices]);
 
   async function remove(name) {
     if (await confirmAction({ title: "Remove device?", text: `${name} must ask to join again.`, action: "Remove" })) {
@@ -53,6 +58,10 @@ export function createDeck(actions) {
 
   function update(view) {
     power.hidden = !view.can("power");
+    storage.hidden = !view.can("deck");
+    space.textContent = view.storage.text;
+    meter.hidden = view.storage.used === null;
+    meter.value = view.storage.used ?? 0;
     devices.hidden = !view.can("devices");
     terminal.hidden = !view.can("terminal");
     if (rows.update(items(view) ?? null)) {

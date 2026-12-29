@@ -25,6 +25,39 @@
   grid-column: 2;
 }
 
+.presets,
+.preset-group,
+.color-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.preset-group {
+  gap: var(--space-1);
+}
+
+.presets .choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--size-control-min), 1fr));
+}
+
+.presets .choice span {
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+.presets .preset-swatch {
+  flex: none;
+  width: var(--size-swatch);
+  min-height: var(--size-swatch);
+  height: var(--size-swatch);
+  padding: 0;
+  border: var(--border-thin) solid var(--color-edge-deep);
+  border-radius: var(--radius-round);
+  background: linear-gradient(135deg, var(--color-background) 40%, var(--color-button) 40% 60%, var(--color-accent) 60%);
+}
+
 .color-chips {
   display: flex;
   flex-wrap: wrap;
@@ -93,6 +126,31 @@
   gap: var(--space-1) var(--space-3);
   padding: var(--space-3) 0;
   border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.font-use {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  min-height: var(--size-touch);
+  padding: var(--space-2);
+  border: var(--border-thin) solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.font-use[aria-pressed="true"] {
+  border-color: var(--color-accent-bright);
+  background: var(--color-tint);
+}
+
+.font-use[aria-pressed="false"] .in-use {
+  display: none;
 }
 
 .font-list strong {

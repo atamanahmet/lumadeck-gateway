@@ -12,20 +12,25 @@ import { createNotice } from "./components/notice.js";
 import { createNowCard } from "./components/now-card.js";
 import { createPlayer } from "./components/player.js";
 import { element } from "./components/element.js";
+import { createFullText } from "./components/full-text.js";
 import { createRequest } from "./components/request.js";
+import { createRowArt } from "./components/row-art.js";
 import { createCoverAccent } from "./state/accent.js";
 import { createAdmin } from "./state/admin.js";
 import { prepareAnimation } from "./state/animation-fit.js";
 import { createCatalog } from "./state/catalog.js";
 import { createConnection } from "./state/connection.js";
 import { createCoverLoader } from "./state/cover.js";
+import { createCoverThumbs } from "./state/cover-thumbs.js";
 import { createCovers } from "./state/covers.js";
 import { createFontStore } from "./state/font-store.js";
 import { createFonts } from "./state/fonts.js";
 import { createNetwork } from "./state/network.js";
 import * as playerState from "./state/player.js";
 import { createPreferences } from "./state/preferences.js";
+import { createStorage } from "./state/storage.js";
 import * as screenState from "./state/screen.js";
+import { textProperties } from "./state/text-style.js";
 import { createTheme } from "./state/theme.js";
 import { createThumbnails } from "./state/thumbnails.js";
 import { createDeck } from "./views/deck.js";
@@ -53,11 +58,13 @@ const coverAccent = createCoverAccent();
 const thumbnails = createThumbnails(screen.thumbnail, render);
 const network = createNetwork(gatewaySettings, render);
 const preferences = createPreferences();
+const storage = createStorage(deckApi.storage, render);
 const catalog = createCatalog({ songs: libraryApi.songs, playlist: libraryApi.playlist, albums: music.albums }, render);
 const covers = createCovers(music.cover, () => {
   coverCount += 1;
   render();
 });
+const coverThumbs = createCoverThumbs(music.cover);
 const request = createRequest({
   onAccept: (number, role) => admin.accept(number, role),
   onReject: (number) => admin.reject(number),
@@ -156,7 +163,7 @@ const addMusic = createAddMusic({
   attempt: notice.attempt,
 });
 const actions = libraryActions({ run, catalog });
-const library = createLibrary(actions, addMusic);
+const library = createLibrary(actions, addMusic, { rowArt: createRowArt(coverThumbs), onTab: render });
 const controls = createPlayer({
   ...actions,
   onSeek: seek,
@@ -193,6 +200,10 @@ function useFont(role, family) {
 }
 
 function render() {
+  root.dataset.bar = preferences.values().barSize;
+  for (const [name, value] of textProperties(preferences.values())) {
+    root.style.setProperty(name, value);
+  }
   const role = session?.role;
   const can = (feature) => allowed(role, feature);
   const names = Object.keys(pages).filter(can);
@@ -222,25 +233,28 @@ function render() {
   const animations = screenView.animations?.map((animation) => ({ ...animation, image: thumbnails.source(animation) })) ?? null;
   panel.update({ ...screenView, animations });
   gallery.update({ ...screenView, animations, canUpload: can("upload"), canRemove: can("removeAnimation") });
-  deck.update({ can, devices, ownName: session?.name });
+  deck.update({ can, devices, ownName: session?.name, storage: storage.view() });
   if (current === "library") {
-    covers.sync(folders?.filter((folder) => folder.cover) ?? null);
+    const withCover = folders?.filter((folder) => folder.cover);
+    covers.sync(library.showsAlbums() ? (withCover ?? null) : null);
+    if (withCover) {
+      coverThumbs.keep(withCover);
+    }
   }
-  const coverOf = (folder) => {
-    const found = folders?.find((each) => each.folder === folder && each.cover);
-    return found ? covers.source(found) : "";
-  };
+  const coverItem = (folder) => folders?.find((each) => each.folder === folder && each.cover);
+  const coverOf = (folder) => (coverItem(folder) ? covers.source(coverItem(folder)) : "");
   if (playback.path) {
     preferences.set("last", playback.path);
   }
   library.update({
-    ...playback, songs, playlist, version, can, coverOf, coverCount,
+    ...playback, songs, playlist, version, can, coverOf, coverItem, coverCount,
     naming: preferences.values().albumNames, tapPlays: preferences.values().tapPlays,
     last: preferences.values().last,
   });
   const controlsView = playerState.describeControls(playerModel, songs, current);
   dock.hidden = !session || controlsView.hidden;
-  controls.update({ ...controlsView, canEject: current === "disc" && can("eject") });
+  const { volumeIcon: style, customIcon: custom } = preferences.values();
+  controls.update({ ...controlsView, canEject: current === "disc" && can("eject"), volumeIcon: { style, custom } });
   nowCard.update(playerState.describeNow(playerModel, songs));
   settings.update({ ...screenView, can, preferences: preferences.values(), compression: network.compression() });
 
@@ -249,6 +263,9 @@ function render() {
     shownPage = opened;
     if (opened === "settings" && can("network")) {
       notice.attempt(network.load);
+    }
+    if (opened === "deck" && can("deck")) {
+      notice.attempt(storage.load);
     }
   }
 }
@@ -313,6 +330,7 @@ window.addEventListener("hashchange", () => {
   render();
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme.systemChanged);
+createFullText();
 document.body.append(nav.element, notice.element, request.element, disc.element, library.element, panel.element, gallery.element, settings.element, deck.element, dock, join.element);
 notice.attempt(fonts.load).then(() => root.classList.remove("fonts-wait"));
 join.element.hidden = true;

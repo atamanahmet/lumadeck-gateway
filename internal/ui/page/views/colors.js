@@ -4,7 +4,7 @@ import { createChoice } from "../components/choice.js";
 import { createColorWheel } from "../components/color-wheel.js";
 import { element } from "../components/element.js";
 import { problems } from "../state/legibility.js";
-import { colorNames, presets } from "../state/theme.js";
+import { colorNames, groups, presets } from "../state/theme.js";
 
 const labels = { background: "Background", card: "Card", button: "Button", text: "Text", accent: "Accent", danger: "Danger" };
 const switches = [["on", "On"], ["off", "Off"]];
@@ -12,6 +12,12 @@ const switches = [["on", "On"], ["off", "Off"]];
 function swatch(hex) {
   const node = element("span", "swatch");
   node.style.setProperty("--swatch", hex);
+  return node;
+}
+
+function presetSwatch(preset) {
+  const node = element("span", "preset-swatch");
+  node.dataset.preset = preset;
   return node;
 }
 
@@ -25,7 +31,10 @@ export function createColors(theme) {
   let warned = "";
 
   const mode = element("p", "field");
-  const preset = createChoice({ name: "preset", label: "Preset", options: presets, onPick: theme.setPreset });
+  const choices = groups.map((group) => [group, createChoice({ name: "preset", label: `${group} presets`,
+    options: presets.filter((preset) => preset[2] === group), onPick: theme.setPreset, mark: presetSwatch })]);
+  const picker = element("div", "presets", ...choices.map(([group, choice]) =>
+    element("div", "preset-group", element("p", "field", group), choice.element)));
   const cover = createChoice({ name: "from-cover", label: "Accent from cover", options: switches,
     onPick: (value) => theme.setFromCover(value === "on") });
   const reset = createButton({ label: "Reset to preset", onClick: theme.reset });
@@ -44,9 +53,9 @@ export function createColors(theme) {
   warnings.setAttribute("role", "status");
 
   const side = [createSection({ title: "Theme", name: "theme" },
-    mode, preset.element, element("p", "field", "Accent from cover"), cover.element, reset)];
+    mode, element("p", "field", "Accent from cover"), cover.element, reset), warnings];
   const main = [createSection({ title: "Colors", name: "colors" },
-    warnings, element("div", "color-chips", ...chips.map(([, chip]) => chip)), wheel.element, code)];
+    picker, element("div", "color-edit", element("div", "color-chips", ...chips.map(([, chip]) => chip)), wheel.element, code))];
 
   function warn(found) {
     const key = JSON.stringify(found);
@@ -74,8 +83,10 @@ export function createColors(theme) {
   function update() {
     const styles = getComputedStyle(document.documentElement);
     colors = Object.fromEntries(colorNames.map((name) => [name, styles.getPropertyValue(`--color-${name}`).trim()]));
-    mode.textContent = `These are the ${theme.mode()} colors. The sun or moon button on top changes to the others.`;
-    preset.update(theme.preset(), true);
+    mode.textContent = `These are the ${theme.mode()} colors. A preset from the other side switches to it.`;
+    for (const [, choice] of choices) {
+      choice.update(theme.preset(), true);
+    }
     cover.update(theme.fromCover() ? "on" : "off", true);
     show();
     warn(problems(colors, parseFloat(styles.getPropertyValue("--tint")) / 100));

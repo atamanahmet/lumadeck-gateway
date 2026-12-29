@@ -4,8 +4,9 @@ import { createCard, createPage } from "../components/card.js";
 import { createChoice } from "../components/choice.js";
 import { confirmAction } from "../components/dialog.js";
 import { element } from "../components/element.js";
+import { cuttable, focusWhenCut } from "../components/full-text.js";
 import { markPlaying, songRow } from "../components/songs.js";
-import { albumsOf, genresOf, queueFrom, shown, songsUnder, startQueue } from "../state/library.js";
+import { albumsOf, folderOf, genresOf, queueFrom, shown, songsUnder, startQueue } from "../state/library.js";
 
 const tabs = [["albums", "Albums"], ["songs", "Songs"], ["playlist", "Playlist"]];
 const modes = [["list", "Whole list"], ["song", "This song only"]];
@@ -23,7 +24,7 @@ function fill(node, label, options, value) {
   node.value = value;
 }
 
-export function createLibrary(actions, addMusic) {
+export function createLibrary(actions, addMusic, { rowArt, onTab }) {
   const ui = { tab: "albums", open: null, adding: false, edit: false, search: "", genre: "", sort: "title", order: "", mode: null };
   let view = null;
   let drawn = "";
@@ -46,7 +47,10 @@ export function createLibrary(actions, addMusic) {
   const add = button("Add music", () => change({ adding: !ui.adding }), { icon: "plus" });
   const back = button("Back to the library", () => change({ adding: false }), { icon: "back" });
   const tab = createChoice({ name: "library-tab", label: "Library view", options: tabs,
-    onPick: (value) => change({ tab: value, open: null, edit: false }) });
+    onPick: (value) => {
+      change({ tab: value, open: null, edit: false });
+      onTab();
+    } });
   const search = element("input", "search");
   search.type = "search";
   search.placeholder = "Search";
@@ -71,7 +75,7 @@ export function createLibrary(actions, addMusic) {
   const currentMode = () => ui.mode ?? view.tapPlays;
   const play = (path) => actions.onPlayPaths(queueFrom(paths, path, currentMode()));
 
-  function rows(songs, { numbered, remove }) {
+  function rows(songs, { numbered, remove, art = false }) {
     paths = songs.map((song) => song.path);
     return element("ul", "song-list", ...songs.map((song, index) => {
       const list = [];
@@ -82,6 +86,7 @@ export function createLibrary(actions, addMusic) {
       }
       return songRow(song, {
         number: numbered ? (numbered === "position" ? index + 1 : (song.number ?? "")) : "",
+        art: art ? rowArt.create(view.coverItem(folderOf(song.path))) : null,
         onPlay: () => play(song.path),
         actions: list.map((action) => ({ ...action, onClick: () => action.onClick(song) })),
       });
@@ -139,8 +144,10 @@ export function createLibrary(actions, addMusic) {
 
   function albumPage(album) {
     const details = [album.artist, album.year, album.songs.length === 1 ? "1 song" : `${album.songs.length} songs`];
+    const name = cuttable(element("h1", "album-name", album.title));
+    focusWhenCut(name);
     const head = element("div", "album-head", albumArt(album, view.coverOf(album.folder)),
-      element("div", "", element("h1", "", album.title), element("p", "", details.filter(Boolean).join(", "))));
+      element("div", "", name, element("p", "", details.filter(Boolean).join(", "))));
     const tools = [];
     if (view.can("deleteMusic")) {
       const label = ui.edit ? "Done editing" : "Edit";
@@ -174,7 +181,7 @@ export function createLibrary(actions, addMusic) {
   function playlistPage() {
     const known = new Map(view.songs.map((song) => [song.path, song]));
     const songs = shown(view.playlist.map((path) => known.get(path)).filter(Boolean), { ...ui, sort: ui.order });
-    const list = rows(songs, { numbered: "position", remove: removeEntry });
+    const list = rows(songs, { numbered: "position", remove: removeEntry, art: true });
     return { play: [playAll()], edit: editButton("removeFromPlaylist"), list: [list] };
   }
 
@@ -187,7 +194,7 @@ export function createLibrary(actions, addMusic) {
       return { list: [element("p", "", "Loading")] };
     }
     if (ui.tab === "songs") {
-      return { edit: editButton("deleteMusic"), list: [rows(shown(view.songs, ui), { numbered: false, remove: deleteSong })] };
+      return { edit: editButton("deleteMusic"), list: [rows(shown(view.songs, ui), { numbered: false, remove: deleteSong, art: true })] };
     }
     if (ui.tab === "playlist") {
       return playlistPage();
@@ -217,6 +224,7 @@ export function createLibrary(actions, addMusic) {
       fill(sort, "Sort", ui.tab === "playlist" ? [["", "Playlist"], ...sorts] : sorts, ui.tab === "playlist" ? ui.order : ui.sort);
       fill(genre, "Genre", [["", "All"], ...genresOf(songs).map((each) => [each, each])], ui.genre);
       const focused = main.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+      rowArt.clear();
       const next = page();
       header.replaceChildren(...(next.head ?? []));
       playSlot.replaceChildren(...(next.play ?? []));
@@ -242,5 +250,5 @@ export function createLibrary(actions, addMusic) {
     actions.onPlayPaths(startQueue({ songs: view.songs ?? [], paths, last: view.last, mode: currentMode() }));
   }
 
-  return { element: main, update, start };
+  return { element: main, update, start, showsAlbums: () => ui.tab === "albums" };
 }

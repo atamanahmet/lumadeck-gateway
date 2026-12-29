@@ -2,13 +2,15 @@ import { createButton } from "../components/button.js";
 import { createSection } from "../components/card.js";
 import { confirmAction } from "../components/dialog.js";
 import { element } from "../components/element.js";
+import { icon } from "../icons.js";
 import { familyOf } from "../state/fonts.js";
 
 const sample = "AaBbCc 0123456789 ÀÉÎÕÜ çğıñøşß";
 const uses = [["heading", "Headings"], ["body", "Text"]];
 
 /**
- * The fonts tab: upload, pick one font for headings and one for text, delete.
+ * The fonts tab: upload, pick one font for headings and one for text or one for
+ * both, delete.
  */
 export function createFontsView(fonts) {
   const input = element("input", "file-input");
@@ -52,27 +54,33 @@ export function createFontsView(fonts) {
     }
   }
 
-  function row(name, family, ...actions) {
+  function row(id, name, family, ...actions) {
     const preview = element("span", "font-sample", sample);
     if (family) {
       preview.style.setProperty("font-family", `"${family}"`);
     } else {
       preview.classList.add("system");
     }
-    return element("li", "", element("strong", "", name), preview, ...actions);
+    const use = element("button", "font-use", element("strong", "", name),
+      element("span", "in-use", icon("check"), "In use"), preview);
+    use.type = "button";
+    use.dataset.font = id;
+    use.addEventListener("click", () => fonts.chooseBoth(id));
+    return element("li", "", use, ...actions);
   }
 
   const side = [createSection({ title: "Fonts", name: "font-pick" },
     ...picks.map(([, , label]) => label), reset,
-    element("label", "", "Add a font, up to 2 MB", input), message)];
-  const main = [createSection({ title: "Your fonts", name: "font-list" }, list)];
+    element("label", "", "Add a font, up to 20 MB", input), message)];
+  const main = [createSection({ title: "Your fonts", name: "your-fonts" },
+    element("p", "field", "A tap on a font uses it for headings and text."), list)];
 
   function draw() {
     const all = fonts.list();
-    list.replaceChildren(row("System", null), ...all.map((font) => {
+    list.replaceChildren(row("", "System", null), ...all.map((font) => {
       const button = createButton({ label: "Delete", name: "danger", onClick: () => remove(font) });
       button.setAttribute("aria-label", `Delete ${font.name}`);
-      return row(font.name, familyOf(font.id), button);
+      return row(font.id, font.name, familyOf(font.id), button);
     }));
     for (const [, select] of picks) {
       select.replaceChildren(new Option("System", ""), ...all.map((font) => new Option(font.name, font.id)));
@@ -87,6 +95,10 @@ export function createFontsView(fonts) {
     }
     for (const [role, select] of picks) {
       select.value = fonts.chosen()[role];
+    }
+    const { heading, body } = fonts.chosen();
+    for (const use of list.querySelectorAll(".font-use")) {
+      use.setAttribute("aria-pressed", String(use.dataset.font === heading && use.dataset.font === body));
     }
   }
 

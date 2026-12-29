@@ -3,19 +3,40 @@
   --column-gap: 1.875rem;
 }
 
+:root[data-bar="medium"] {
+  --key-height: 2.25rem;
+  --nav-pad: 3px;
+  --size-nameplate: 8rem;
+}
+
+:root[data-bar="slim"] {
+  --key-height: 2rem;
+  --nav-pad: 2px;
+  --size-nameplate: 7rem;
+}
+
+:root[data-bar="thin"] {
+  --key-height: 1.75rem;
+  --nav-pad: 2px;
+  --size-nameplate: 6.25rem;
+}
+
 .nav {
-  gap: var(--space-5);
-  height: auto;
-  padding: 0 var(--page-edge);
+  margin: var(--space-3) var(--page-edge) 0;
   font-size: var(--text-body);
 }
 
 .nav-links {
+  gap: var(--space-1);
   justify-content: flex-start;
-  gap: var(--space-5);
 }
 
-.badge {
+.nav-links .key {
+  flex: 0 0 auto;
+  min-width: var(--size-key-wide);
+}
+
+.nameplate {
   display: block;
 }
 
@@ -85,19 +106,18 @@
 
 .section.colors {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) var(--size-editor);
   align-content: start;
   column-gap: var(--column-gap);
 }
 
-.colors > h2,
-.colors > .warnings {
+.colors > h2 {
   grid-column: 1 / -1;
 }
 
-.colors > .color-chips {
-  grid-row: span 2;
-  align-content: start;
+.color-edit {
+  margin-top: calc(var(--text-small) * var(--line-body) + 2 * var(--space-1) + var(--border-thin));
+  align-self: start;
 }
 
 .picture-controls {
@@ -112,6 +132,20 @@
 
 .disc > .side {
   container-type: size;
+}
+
+.library:has(.album-head) .library-add {
+  display: none;
+}
+
+.album-head {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.album-head .album-art {
+  align-self: center;
+  width: min(100%, var(--size-album-cover));
 }
 
 .disc .cover-card {
