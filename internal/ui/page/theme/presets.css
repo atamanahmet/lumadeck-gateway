@@ -1,5 +1,5 @@
 :root,
-:root[data-preset="cream"] {
+[data-preset="cream"] {
   --color-background: #f6f3ea;
   --color-card: #fcfaf5;
   --color-button: #f3eee1;
@@ -8,7 +8,7 @@
   --color-danger: #a92a1f;
 }
 
-:root[data-preset="white"] {
+[data-preset="white"] {
   --color-background: #f7f7f7;
   --color-card: #ffffff;
   --color-button: #f4f4f4;
@@ -17,11 +17,155 @@
   --color-danger: #a92a1f;
 }
 
-:root[data-preset="dark"] {
+[data-preset="dark"] {
   --color-background: #171410;
   --color-card: #221f19;
   --color-button: #332e26;
   --color-text: #f2ede3;
   --color-accent: #f2a359;
   --color-danger: #ff9086;
+}
+
+[data-preset="nord"] {
+  --color-background: #2e3440;
+  --color-card: #3b4252;
+  --color-button: #434c5e;
+  --color-text: #eceff4;
+  --color-accent: #b4d7e1;
+  --color-danger: #dfb1b5;
+}
+
+[data-preset="dracula"] {
+  --color-background: #282a36;
+  --color-card: #343746;
+  --color-button: #44475a;
+  --color-text: #f8f8f2;
+  --color-accent: #cfb0fa;
+  --color-danger: #ff9c9c;
+}
+
+[data-preset="tokyo-night"] {
+  --color-background: #1a1b26;
+  --color-card: #24283b;
+  --color-button: #2f334d;
+  --color-text: #c0caf5;
+  --color-accent: #84a9f8;
+  --color-danger: #f7768e;
+}
+
+[data-preset="solarized"] {
+  --color-background: #fdf6e3;
+  --color-card: #f5efdc;
+  --color-button: #eee8d5;
+  --color-text: #073642;
+  --color-accent: #1d669b;
+  --color-danger: #c0302b;
+}
+
+[data-preset="rose-dawn"] {
+  --color-background: #faf4ed;
+  --color-card: #fffaf3;
+  --color-button: #f2e9e1;
+  --color-text: #3f3a5a;
+  --color-accent: #795f95;
+  --color-danger: #a54e68;
+}
+
+[data-preset="amber-crt"] {
+  --color-background: #120c02;
+  --color-card: #1c1304;
+  --color-button: #2a1d06;
+  --color-text: #ffcc66;
+  --color-accent: #ffb000;
+  --color-danger: #ff6b4a;
+}
+
+[data-preset="phosphor"] {
+  --color-background: #03100a;
+  --color-card: #08190f;
+  --color-button: #0e2617;
+  --color-text: #b8ffcb;
+  --color-accent: #33ff66;
+  --color-danger: #ff6b6b;
+}
+
+[data-preset="synthwave"] {
+  --color-background: #262335;
+  --color-card: #2f2a45;
+  --color-button: #3d3560;
+  --color-text: #f4eeff;
+  --color-accent: #ff7edb;
+  --color-danger: #fe7e7e;
+}
+
+[data-preset="deep-space"] {
+  --color-background: #070b16;
+  --color-card: #101729;
+  --color-button: #1a2440;
+  --color-text: #dce6ff;
+  --color-accent: #4fd6e8;
+  --color-danger: #ff6e7f;
+}
+
+[data-preset="seventies"] {
+  --color-background: #f3e5c0;
+  --color-card: #f8edd0;
+  --color-button: #ead7a4;
+  --color-text: #3b2a1a;
+  --color-accent: #a44100;
+  --color-danger: #9b2226;
+}
+
+[data-preset="walnut"] {
+  --color-background: #23170f;
+  --color-card: #322218;
+  --color-button: #47301f;
+  --color-text: #f2e3c6;
+  --color-accent: #d4a017;
+  --color-danger: #ea806a;
+}
+
+[data-preset="cassette"] {
+  --color-background: #ede8dc;
+  --color-card: #f7f3e9;
+  --color-button: #ddd5c2;
+  --color-text: #222831;
+  --color-accent: #0d6e6e;
+  --color-danger: #aa2f1b;
+}
+
+[data-preset="jukebox"] {
+  --color-background: #1c0f14;
+  --color-card: #2b1720;
+  --color-button: #41222f;
+  --color-text: #fbead9;
+  --color-accent: #f28500;
+  --color-danger: #ff5a6e;
+}
+
+[data-preset="forest"] {
+  --color-background: #101a14;
+  --color-card: #19261d;
+  --color-button: #263829;
+  --color-text: #e4efe0;
+  --color-accent: #8fbf6b;
+  --color-danger: #e77f6c;
+}
+
+[data-preset="coast"] {
+  --color-background: #eef4f5;
+  --color-card: #fafdfd;
+  --color-button: #dce9ec;
+  --color-text: #14323d;
+  --color-accent: #0b7285;
+  --color-danger: #b83a2e;
+}
+
+[data-preset="vinyl"] {
+  --color-background: #0b0b0b;
+  --color-card: #161616;
+  --color-button: #242424;
+  --color-text: #ededed;
+  --color-accent: #e8a33d;
+  --color-danger: #e76058;
 }

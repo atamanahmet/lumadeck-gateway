@@ -20,7 +20,7 @@
     const side = saved[mode] ?? {};
     const preset = side.preset ?? (mode === "dark" ? "dark" : "cream");
     root.dataset.preset = preset;
-    root.dataset.tone = side.tone ?? (preset === "dark" ? "dark" : "light");
+    root.dataset.tone = side.tone ?? ({ cream: "light", white: "light", dark: "dark" }[preset] ?? mode);
     for (const name of colors) {
       if (side.colors?.[name]) {
         root.style.setProperty(`--color-${name}`, side.colors[name]);

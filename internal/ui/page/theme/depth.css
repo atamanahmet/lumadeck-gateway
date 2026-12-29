@@ -25,6 +25,21 @@
   --color-shadow: color-mix(in srgb, var(--color-cast) var(--shadow-strength), transparent);
   --color-glow: color-mix(in srgb, var(--color-accent-bright) 45%, transparent);
 
+  --color-key-edge: color-mix(in srgb, var(--color-edge-deep) 55%, var(--color-button));
+  --color-key-down: color-mix(in srgb, var(--color-accent-bright) 22%, var(--color-button));
+  --color-plate-rim-top: color-mix(in srgb, var(--accent) 70%, #c4aab2);
+  --color-plate-rim-middle: color-mix(in srgb, var(--accent) 62%, #5a3a48);
+  --color-plate-rim-bottom: color-mix(in srgb, var(--accent) 50%, #2a1a22);
+  --color-plate-face-top: color-mix(in srgb, var(--accent) 30%, #5b4a63);
+  --color-plate-face-middle: color-mix(in srgb, var(--accent) 38%, #6a5070);
+  --color-plate-face-bottom: color-mix(in srgb, var(--accent) 24%, #3e2d45);
+  --color-plate-letter-top: color-mix(in srgb, var(--accent) 18%, #ecd9cf);
+  --color-plate-letter-bottom: color-mix(in srgb, var(--accent) 30%, #c3a59d);
+  --color-screw-light: #e8e4e0;
+  --color-screw-middle: #8d8785;
+  --color-screw-dark: #4c4846;
+  --color-screw-slot: #2a2626;
+
   --surface-raised: linear-gradient(var(--color-top), var(--color-bottom));
   --surface-selected: linear-gradient(color-mix(in srgb, var(--color-accent-bright) 20%, var(--color-top)), color-mix(in srgb, var(--color-accent-bright) 36%, var(--color-bottom)));
   --bevel-raised: inset 0 1px 0 var(--color-highlight), 0 1px 2px var(--color-shadow), 0 3px 6px var(--color-shadow);

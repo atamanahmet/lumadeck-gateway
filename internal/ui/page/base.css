@@ -24,6 +24,8 @@ body {
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-body);
+  font-style: var(--style-body);
+  font-weight: var(--weight-body);
   line-height: var(--line-body);
   overflow-wrap: anywhere;
 }
@@ -33,7 +35,8 @@ h2,
 h3 {
   margin: 0;
   font-family: var(--font-heading);
-  font-weight: var(--weight-title);
+  font-style: var(--style-heading);
+  font-weight: var(--weight-heading);
   line-height: var(--line-title);
 }
 
@@ -60,6 +63,11 @@ select {
   color: inherit;
 }
 
+input,
+select {
+  font-size: max(1rem, 1em);
+}
+
 :focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-width);
@@ -70,6 +78,17 @@ select {
   width: var(--size-icon);
   height: var(--size-icon);
   fill: currentColor;
+}
+
+.icon .tone {
+  stroke: var(--accent);
+}
+
+.icon.custom {
+  display: inline-block;
+  background: currentColor;
+  -webkit-mask: var(--mask) center / contain no-repeat;
+  mask: var(--mask) center / contain no-repeat;
 }
 
 .icon.line {
