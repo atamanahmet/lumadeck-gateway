@@ -1,5 +1,6 @@
 import { call, post } from "./request.js";
 
+export const storage = async () => (await call("api/storage")).json();
 export const power = (action) => post("api/system", { action });
 
 export async function pendingRequest() {

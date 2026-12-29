@@ -4,7 +4,28 @@ const key = "lumadeck-theme";
 const darkBelow = 0.2;
 
 export const colorNames = ["background", "card", "button", "text", "accent", "danger"];
-export const presets = [["cream", "Cream"], ["white", "White"], ["dark", "Dark"]];
+export const groups = ["Basic", "Classic", "Sci-fi", "Retro", "Nature"];
+export const presets = [
+  ["cream", "Cream", "Basic", "light"],
+  ["white", "White", "Basic", "light"],
+  ["dark", "Dark", "Basic", "dark"],
+  ["nord", "Nord", "Classic", "dark"],
+  ["dracula", "Dracula", "Classic", "dark"],
+  ["tokyo-night", "Tokyo Night", "Classic", "dark"],
+  ["solarized", "Solarized", "Classic", "light"],
+  ["rose-dawn", "Rose Dawn", "Classic", "light"],
+  ["amber-crt", "Amber CRT", "Sci-fi", "dark"],
+  ["phosphor", "Phosphor", "Sci-fi", "dark"],
+  ["synthwave", "Synthwave", "Sci-fi", "dark"],
+  ["deep-space", "Deep Space", "Sci-fi", "dark"],
+  ["seventies", "Seventies", "Retro", "light"],
+  ["walnut", "Walnut", "Retro", "dark"],
+  ["cassette", "Cassette", "Retro", "light"],
+  ["jukebox", "Jukebox", "Retro", "dark"],
+  ["forest", "Forest", "Nature", "dark"],
+  ["coast", "Coast", "Nature", "light"],
+  ["vinyl", "Vinyl", "Nature", "dark"],
+];
 const defaultPreset = { light: "cream", dark: "dark" };
 
 /**
@@ -50,7 +71,10 @@ export function createTheme({ paint, onChange = () => {}, openStorage = () => lo
     preset: () => side().preset,
     fromCover: () => saved.fromCover ?? false,
     toggle: () => keep({ mode: mode === "dark" ? "light" : "dark" }),
-    setPreset: (preset) => keepSide({ preset, colors: {}, tone: undefined }),
+    setPreset(preset) {
+      const target = presets.find(([id]) => id === preset)?.[3] ?? mode;
+      keep({ ...(target !== mode && { mode: target }), [target]: { preset, colors: {}, tone: undefined } });
+    },
     reset: () => keepSide({ colors: {}, tone: undefined }),
     setColor(name, hex) {
       const colors = { ...side().colors, [name]: hex };

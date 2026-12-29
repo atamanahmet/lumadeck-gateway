@@ -8,6 +8,7 @@ const solid = {
 };
 const lines = {
   plus: "M12 5v14M5 12h14",
+  note: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0",
   check: "M4 12l5 5L20 6",
   back: "M15 5l-7 7 7 7",
   layers: "M12 3 3 8l9 5 9-5zM3 13l9 5 9-5",
@@ -27,5 +28,52 @@ export function icon(name) {
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
   path.setAttribute("d", solid[name] ?? lines[name]);
   svg.append(path);
+  return svg;
+}
+
+export const volumeStyles = [["wave", "Soundwave"], ["meter", "VU meter"], ["knob", "Hi-fi knob"], ["speaker", "Retro speaker"]];
+const tone = "tone";
+const volume = {
+  wave: [["path", { d: "M3 10v4M7.5 7v10M16.5 8v8M21 11v2" }], ["path", { d: "M12 3v18", class: tone }]],
+  meter: [
+    ["rect", { x: 2, y: 4, width: 20, height: 16, rx: 3 }],
+    ["path", { d: "M5.5 13a9 9 0 0 1 13 0" }],
+    ["path", { d: "M12 17l4-7", class: tone }],
+  ],
+  knob: [
+    ["circle", { cx: 12, cy: 13, r: 5.5 }],
+    ["path", { d: "M4.5 18.5 5.5 18M2.5 12H4M5 5.5 6.2 6.7M12 2.5V4M19 5.5l-1.2 1.2M21.5 12H20M19.5 18.5 18.5 18" }],
+    ["path", { d: "M12 13l3-3", class: tone }],
+  ],
+  speaker: [
+    ["rect", { x: 5, y: 2, width: 14, height: 20, rx: 3 }],
+    ["circle", { cx: 12, cy: 7, r: 1 }],
+    ["circle", { cx: 12, cy: 15, r: 3.5, class: tone }],
+  ],
+};
+
+/**
+ * One of the volume icons, or the uploaded one in the text color. An unknown
+ * style, or "custom" without an upload, gives the first.
+ */
+export function volumeIcon(style, custom = "") {
+  if (style === "custom" && custom) {
+    const mask = document.createElement("span");
+    mask.className = "icon custom";
+    mask.setAttribute("aria-hidden", "true");
+    mask.style.setProperty("--mask", `url("${custom}")`);
+    return mask;
+  }
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "icon line");
+  svg.setAttribute("aria-hidden", "true");
+  for (const [tag, attributes] of volume[style] ?? volume.wave) {
+    const part = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [name, value] of Object.entries(attributes)) {
+      part.setAttribute(name, value);
+    }
+    svg.append(part);
+  }
   return svg;
 }
