@@ -1,0 +1,18 @@
+.request {
+  margin: var(--space-2) var(--page-padding);
+  padding: var(--space-3);
+  border: var(--border-strong) solid var(--color-accent);
+  border-radius: var(--radius-control);
+}
+
+.request p {
+  margin: 0 0 var(--space-3);
+}
+
+.request .button-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.request .button {
+  padding: 0 var(--space-1);
+}

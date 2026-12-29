@@ -1,0 +1,13 @@
+.notice p {
+  margin: 0;
+  padding: var(--space-2) var(--page-padding);
+}
+
+.notice p:empty {
+  padding: 0;
+}
+
+.notice-error {
+  color: var(--color-error);
+  font-weight: var(--weight-strong);
+}

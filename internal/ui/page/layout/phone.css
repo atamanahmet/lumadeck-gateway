@@ -1,0 +1,37 @@
+.page {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  gap: var(--page-gap-wide);
+  padding: var(--page-padding);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.disc {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  padding: var(--page-padding);
+  column-gap: var(--page-gap);
+  row-gap: var(--page-gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto minmax(var(--size-tracks-min), 1fr) auto auto auto;
+  grid-template-areas:
+    "cover     cover"
+    "titles    titles"
+    "tracks    tracks"
+    "volume    volume"
+    "transport transport"
+    "shuffle   eject";
+}
+
+.disc > .cover { grid-area: cover; }
+.disc > .titles { grid-area: titles; }
+.disc > .tracks { grid-area: tracks; }
+.disc > .volume { grid-area: volume; }
+.disc > .transport { grid-area: transport; }
+.disc > .shuffle { grid-area: shuffle; }
+.disc > .eject { grid-area: eject; }
+.disc > .release { grid-column: 1 / -1; }

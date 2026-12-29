@@ -1,0 +1,20 @@
+.nav {
+  display: flex;
+  gap: var(--nav-gap);
+  padding: 0 var(--page-padding);
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  border-bottom: var(--nav-mark-width) solid transparent;
+  color: var(--color-text);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.nav a[aria-current="page"] {
+  border-bottom-color: var(--nav-mark);
+  font-weight: var(--weight-title);
+}

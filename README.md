@@ -54,7 +54,7 @@ Needs `ttyd` 1.7.4 or newer and the SSH server. Whether `ttyd` installs on a Pi 
     systemctl --user daemon-reload
     systemctl --user enable --now lumadeck-terminal
 
-Copy `scripts/lumadeck-terminal.service` first. An admin opens the terminal from the bottom of the page and types the Pi password. Whoever has an admin phone and that password has the whole Pi, with `sudo` if your user has it.
+Copy `scripts/lumadeck-terminal.service` first. An admin opens the terminal from the Deck tab and types the Pi password. Whoever has an admin phone and that password has the whole Pi, with `sudo` if your user has it.
 
 ### Button, not wired yet
 
@@ -104,7 +104,7 @@ It prints the certificate folder and the names the certificate covers. Allow the
 1. Copy `ca.crt` from that folder to the phone. Never copy `server.key`.
 2. iPhone: open the file, install the profile in Settings, then turn it on in Settings, General, About, Certificate Trust Settings.
 3. Android: Settings, search for "CA certificate", install the file.
-4. Open `https://<name>.local:8443`, then `https://<address>:8443`. There must be no warning. Join the phone, the top of the page must then say Connected and stay so.
+4. Open `https://<name>.local:8443`, then `https://<address>:8443`. There must be no warning. Join the phone, the page must then not show "Connecting", "Reconnecting" or "Cannot reach the gateway".
 
 The menu paths are written from memory.
 

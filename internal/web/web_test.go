@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"io/fs"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -16,7 +17,7 @@ import (
 func TestHandler_ServesThePageAndItsScripts(t *testing.T) {
 	server := httptest.NewTLSServer(Handler(Config{Page: ui.Files, Known: anyHost}))
 	defer server.Close()
-	for path, kind := range map[string]string{"/": "text/html", "/app.js": "javascript", "/style.css": "text/css"} {
+	for path, kind := range map[string]string{"/": "text/html", "/app.js": "javascript", "/base.css": "text/css", "/manifest.json": "application/json"} {
 		response, err := server.Client().Get(server.URL + path)
 		if err != nil {
 			t.Fatal(err)
@@ -26,6 +27,28 @@ func TestHandler_ServesThePageAndItsScripts(t *testing.T) {
 		if response.StatusCode != http.StatusOK || !strings.Contains(got, kind) {
 			t.Errorf("GET %s = %d %q, want %q", path, response.StatusCode, got, kind)
 		}
+	}
+}
+
+func TestHandler_ServesEveryPageFileWithoutLogin(t *testing.T) {
+	server := httptest.NewTLSServer(Handler(Config{Page: ui.Files, Known: anyHost}))
+	defer server.Close()
+	err := fs.WalkDir(ui.Files, ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		response, err := server.Client().Get(server.URL + "/" + path)
+		if err != nil {
+			return err
+		}
+		response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			t.Errorf("GET %s = %d", path, response.StatusCode)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -101,6 +124,7 @@ func TestHandler_AnAdminAcceptsAGuestAndRolesHold(t *testing.T) {
 
 	want(visitor, "GET", "/api/session", "", http.StatusOK, `"guest"`)
 	want(visitor, "POST", "/api/player", `{"v":1,"id":"1","cmd":"player.play"}`, http.StatusOK, "unavailable")
+	want(visitor, "POST", "/api/player", `{"v":1,"id":"1","cmd":"anim.thumbnail"}`, http.StatusOK, "unavailable")
 	for _, cmd := range []string{"drive.eject", "anim.upload_begin", "anim.remove", "made.up"} {
 		want(visitor, "POST", "/api/player", `{"v":1,"id":"1","cmd":"`+cmd+`"}`, http.StatusOK, "not_allowed")
 	}

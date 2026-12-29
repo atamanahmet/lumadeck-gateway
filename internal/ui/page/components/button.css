@@ -1,0 +1,25 @@
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--button-height);
+  padding: 0 var(--space-4);
+  border: var(--button-border-width) solid var(--button-border-color);
+  border-radius: var(--button-radius);
+  background: var(--button-background);
+  color: var(--button-text);
+  font-weight: var(--button-weight);
+  cursor: pointer;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.button[aria-current="true"] {
+  background: var(--button-current-background);
+  color: var(--button-current-text);
+}
+
+.button:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}

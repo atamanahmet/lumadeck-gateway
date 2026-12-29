@@ -1,0 +1,46 @@
+.choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--choice-gap);
+}
+
+.choice label {
+  display: grid;
+  cursor: pointer;
+}
+
+.choice input,
+.choice span {
+  grid-area: 1 / 1;
+}
+
+.choice input {
+  margin: 0;
+  appearance: none;
+  border: var(--choice-border-width) solid var(--choice-border-color);
+  border-radius: var(--choice-radius);
+  cursor: pointer;
+}
+
+.choice input:checked {
+  background: var(--choice-selected-background);
+}
+
+.choice span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--button-height);
+  font-weight: var(--button-weight);
+  pointer-events: none;
+}
+
+.choice input:checked + span {
+  color: var(--choice-selected-text);
+}
+
+.choice input:disabled,
+.choice input:disabled + span {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}

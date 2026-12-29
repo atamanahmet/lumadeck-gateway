@@ -1,0 +1,51 @@
+body {
+  max-width: var(--size-page-wide);
+}
+
+.page {
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.panel {
+  grid-template-areas: "mode animations";
+}
+
+.panel > .mode { grid-area: mode; }
+.panel > .animations { grid-area: animations; }
+
+.deck {
+  grid-template-areas:
+    "power    devices"
+    "music    devices"
+    "terminal devices";
+  grid-template-rows: auto auto 1fr;
+}
+
+.deck > .power { grid-area: power; }
+.deck > .music { grid-area: music; }
+.deck > .devices { grid-area: devices; }
+.deck > .terminal { grid-area: terminal; }
+
+.disc {
+  column-gap: var(--page-gap);
+  grid-template-columns: minmax(0, 2.4fr) repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(var(--size-tracks-min), 1fr) auto auto auto;
+  grid-template-areas:
+    "cover titles    titles"
+    "cover tracks    tracks"
+    "cover volume    volume"
+    "cover transport transport"
+    "cover shuffle   eject";
+}
+
+.disc > .release {
+  grid-column: 2 / -1;
+}
+
+.disc > .cover {
+  align-self: start;
+  margin-inline-end: var(--page-gap-wide);
+  width: var(--size-cover-wide);
+  height: auto;
+}

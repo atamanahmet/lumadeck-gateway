@@ -1,0 +1,27 @@
+.cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  height: var(--size-cover);
+  min-height: var(--size-cover-min);
+  max-width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--cover-radius);
+  background: var(--cover-background);
+  color: var(--cover-text);
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover span {
+  font-family: var(--font-title);
+  font-size: var(--text-number);
+  font-stretch: var(--stretch-title);
+  font-weight: var(--weight-title);
+}

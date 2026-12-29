@@ -1,0 +1,32 @@
+.section {
+  min-width: 0;
+  border-top: var(--section-line-width) solid var(--section-line);
+  padding-top: var(--space-2);
+}
+
+.section h2 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-title);
+  font-size: var(--text-heading);
+  font-stretch: var(--stretch-title);
+  font-weight: var(--weight-title);
+  line-height: var(--line-title);
+}
+
+.section p {
+  margin: var(--space-2) 0 0;
+}
+
+.section p:empty {
+  margin: 0;
+}
+
+.button-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-button-min), 1fr));
+  gap: var(--button-gap);
+}
+
+.power .button-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

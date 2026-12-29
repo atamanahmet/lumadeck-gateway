@@ -1,0 +1,19 @@
+.release {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-small);
+}
+
+.release select {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-2);
+  border: var(--input-border-width) solid var(--color-text);
+  border-radius: var(--input-radius);
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-body);
+}
