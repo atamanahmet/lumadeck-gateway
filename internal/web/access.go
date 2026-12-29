@@ -22,6 +22,7 @@ var commandRole = map[string]pairing.Role{
 	"player.prev":       pairing.Guest,
 	"player.volume":     pairing.Guest,
 	"player.shuffle":    pairing.Guest,
+	"player.seek":       pairing.Guest,
 	"disc.get":          pairing.Guest,
 	"disc.cover":        pairing.Guest,
 	"library.songs":     pairing.Guest,

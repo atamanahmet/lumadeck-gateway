@@ -6,9 +6,9 @@ import (
 	"github.com/atamanahmet/lumadeck-gateway/internal/pairing"
 )
 
-func TestMay_LibraryCommandsByRole(t *testing.T) {
+func TestMay_CommandsByRole(t *testing.T) {
 	for cmd, lowest := range map[string]pairing.Role{
-		"library.songs": pairing.Guest, "library.play": pairing.Guest, "playlist.get": pairing.Guest,
+		"player.seek": pairing.Guest, "library.songs": pairing.Guest, "library.play": pairing.Guest, "playlist.get": pairing.Guest,
 		"playlist.add": pairing.User, "library.delete": pairing.Admin, "playlist.remove": pairing.Admin,
 		"screen.set_picture": pairing.Admin,
 	} {
