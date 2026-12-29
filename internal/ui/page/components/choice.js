@@ -1,7 +1,7 @@
 /**
  * A radio group that shows as a row of buttons.
  */
-export function createChoice({ name, label, options, onPick }) {
+export function createChoice({ name, label, options, onPick, mark }) {
   const element = document.createElement("div");
   element.className = "choice";
   element.setAttribute("role", "radiogroup");
@@ -15,6 +15,9 @@ export function createChoice({ name, label, options, onPick }) {
     input.addEventListener("change", () => onPick(value));
     const caption = document.createElement("span");
     caption.textContent = text;
+    if (mark) {
+      caption.prepend(mark(value));
+    }
     option.append(input, caption);
     element.append(option);
   }

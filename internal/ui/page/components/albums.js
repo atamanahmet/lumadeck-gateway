@@ -1,4 +1,5 @@
 import { element } from "./element.js";
+import { cuttable } from "./full-text.js";
 
 /**
  * The cover, or the first letter of the album.
@@ -18,7 +19,7 @@ export function albumArt(album, source) {
 
 export function albumCard(album, source, onOpen) {
   const button = element("button", "album", albumArt(album, source),
-    element("span", "album-title", album.title), element("span", "album-artist", album.artist ?? ""));
+    cuttable(element("span", "album-title", album.title)), element("span", "album-artist", album.artist ?? ""));
   button.type = "button";
   button.dataset.key = `album ${album.folder}`;
   button.addEventListener("click", onOpen);

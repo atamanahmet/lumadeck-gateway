@@ -1,4 +1,5 @@
 import { coverName, existingFolder, fileStatus, filesOf, folderName, planFolders, planTree, sameName, sendPlan } from "../state/upload-plan.js";
+import { pickFiles, pickFolder, remembersFolder } from "../state/file-picker.js";
 import { canPickFolders } from "../state/platform.js";
 import { flacTags } from "../state/tags.js";
 import { createProgress } from "../state/upload-progress.js";
@@ -24,10 +25,24 @@ function fileInput({ accept = "", multiple = false, folder = false }, onPick) {
   return input;
 }
 
-function pickButton(label, options, onPick) {
+/**
+ * Uses the picker that remembers the last folder, and the file input where the
+ * browser has none.
+ */
+function pickButton(label, options, { native, onPick }) {
   const input = fileInput(options, onPick);
   input.hidden = true;
-  return element("div", "add-pick", createButton({ label, name: "add-pick-button", icon: label === "Add files" ? "plus" : "folder", onClick: () => input.click() }), input);
+  const open = async () => {
+    if (!remembersFolder()) {
+      input.click();
+      return;
+    }
+    const picked = await native();
+    if (picked) {
+      onPick(picked);
+    }
+  };
+  return element("div", "add-pick", createButton({ label, name: "add-pick-button", icon: label === "Add files" ? "plus" : "folder", onClick: open }), input);
 }
 
 function count(number) {
@@ -88,8 +103,10 @@ export function createAddMusic({ api, onDone, attempt }) {
   const report = element("ul", "plan-report");
   const progress = createUploadProgress();
   const send = createButton({ label: "Upload", name: "plan-send primary", onClick: () => upload() });
-  const files = pickButton("Add files", { multiple: true }, (picked) => attempt(() => read(picked, planFiles)));
-  const folder = pickButton("Add a folder", { folder: true }, (picked) => attempt(() => readFolder(picked)));
+  const files = pickButton("Add files", { multiple: true },
+    { native: () => pickFiles(), onPick: (picked) => attempt(() => read(picked, planFiles)) });
+  const folder = pickButton("Add a folder", { folder: true },
+    { native: () => pickFolder(), onPick: (picked) => attempt(() => readFolder(picked)) });
   folder.hidden = !canPickFolders(navigator, HTMLInputElement.prototype);
   const controls = element("div", "add-music",
     element("p", "", "Any file can be added. The player shows only FLAC."), element("div", "add-actions", files, folder), note, send, progress.element, status, report);

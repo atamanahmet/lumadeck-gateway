@@ -1,0 +1,53 @@
+.nameplate {
+  flex: none;
+  width: var(--size-nameplate);
+  margin: 0 var(--space-2);
+  border-radius: var(--radius-control);
+}
+
+.nameplate {
+  position: relative;
+}
+
+.nameplate::after {
+  content: "";
+  position: absolute;
+  inset: -0.375rem 0;
+}
+
+.nameplate svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.nameplate .rim-top { stop-color: var(--color-plate-rim-top); }
+.nameplate .rim-middle { stop-color: var(--color-plate-rim-middle); }
+.nameplate .rim-bottom { stop-color: var(--color-plate-rim-bottom); }
+.nameplate .face-top { stop-color: var(--color-plate-face-top); }
+.nameplate .face-middle { stop-color: var(--color-plate-face-middle); }
+.nameplate .face-bottom { stop-color: var(--color-plate-face-bottom); }
+.nameplate .letter-top { stop-color: var(--color-plate-letter-top); }
+.nameplate .letter-bottom { stop-color: var(--color-plate-letter-bottom); }
+.nameplate .screw-light { stop-color: var(--color-screw-light); }
+.nameplate .screw-middle { stop-color: var(--color-screw-middle); }
+.nameplate .screw-dark { stop-color: var(--color-screw-dark); }
+
+.nameplate .screw-slot {
+  stroke: var(--color-screw-slot);
+  stroke-width: 2.6;
+}
+
+.nameplate .groove-dark,
+.nameplate .groove-light {
+  fill: none;
+  stroke: black;
+  stroke-opacity: 0.45;
+  stroke-width: 2.4;
+}
+
+.nameplate .groove-light {
+  stroke: white;
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}

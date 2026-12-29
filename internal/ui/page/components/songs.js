@@ -1,14 +1,16 @@
 import { clock } from "../state/clock.js";
 import { createButton } from "./button.js";
 import { element } from "./element.js";
+import { cuttable } from "./full-text.js";
 
 /**
  * One song with its own buttons. The key finds a button again after a redraw.
  */
-export function songRow(song, { number = "", onPlay, actions }) {
+export function songRow(song, { number = "", art, onPlay, actions }) {
   const button = element("button", "song",
     element("span", "song-number", String(number)),
-    element("span", "song-names", element("span", "song-title", song.title), element("span", "song-artist", song.artist ?? "")),
+    ...(art ? [art] : []),
+    element("span", "song-names", cuttable(element("span", "song-title", song.title)), element("span", "song-artist", song.artist ?? "")),
     element("span", "song-length", song.length_ms === null ? "" : clock(song.length_ms)));
   button.type = "button";
   button.dataset.key = `play ${song.path}`;

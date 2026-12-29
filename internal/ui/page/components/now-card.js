@@ -1,4 +1,5 @@
 import { element } from "./element.js";
+import { focusWhenCut } from "./full-text.js";
 
 const parts = [
   ["circle", { cx: 30, cy: 34, r: 28, class: "record" }],
@@ -29,6 +30,7 @@ function record() {
  */
 export function createNowCard() {
   const title = element("h2", "now-title");
+  focusWhenCut(title);
   const artist = element("p", "now-artist");
   const from = element("p", "now-from");
   const card = element("section", "now card", record(), element("div", "now-text", title, artist, from));

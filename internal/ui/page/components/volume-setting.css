@@ -1,0 +1,17 @@
+.choice .volume-option {
+  min-height: 0;
+  padding: 0;
+}
+
+.choice span:has(> .volume-option) {
+  gap: var(--space-2);
+}
+
+.volume-message:not(:empty) {
+  color: var(--color-danger);
+  font-weight: var(--weight-strong);
+}
+
+.volume-icon .choice label {
+  flex-basis: var(--size-control-min);
+}

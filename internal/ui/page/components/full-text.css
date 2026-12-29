@@ -1,0 +1,15 @@
+.full-text {
+  position: fixed;
+  z-index: 10;
+  top: var(--y);
+  left: var(--x);
+  width: max-content;
+  max-width: min(var(--size-dialog), 100% - 2 * var(--space-2));
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-thin) solid var(--color-card-edge);
+  border-bottom: var(--edge-depth) solid var(--color-edge-deep);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  box-shadow: var(--bevel-card);
+  font-weight: var(--weight-strong);
+}

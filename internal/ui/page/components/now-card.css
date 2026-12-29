@@ -10,10 +10,14 @@
 }
 
 .now-text {
+  flex: 1;
   min-width: 0;
 }
 
 .now-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-body);
 }
 

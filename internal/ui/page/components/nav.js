@@ -1,20 +1,29 @@
 import { icon } from "../icons.js";
-import { createButton } from "./button.js";
 import { element as create } from "./element.js";
+import { nameplate } from "./nameplate.js";
 
 export function createNav(pages, { onTheme }) {
   const element = document.createElement("nav");
   element.className = "nav";
   const links = pages.map(([name, text]) => {
     const link = document.createElement("a");
+    link.className = "key";
     link.href = `#${name}`;
     link.dataset.page = name;
     link.textContent = text;
     return link;
   });
-  const theme = createButton({ name: "theme-toggle", icon: "moon", onClick: onTheme });
+  const badge = create("a", "nameplate", nameplate());
+  badge.href = "https://github.com/atamanahmet?tab=repositories&q=lumadeck";
+  badge.target = "_blank";
+  badge.rel = "noopener noreferrer";
+  badge.title = "Source on GitHub";
+  badge.setAttribute("aria-label", "HI-FI DECK, source on GitHub");
+  const theme = create("button", "key theme-toggle", icon("moon"));
+  theme.type = "button";
+  theme.addEventListener("click", onTheme);
   let shownMode = "";
-  element.append(create("div", "nav-links", ...links), create("span", "badge", "HI-FI DECK"), theme);
+  element.append(create("div", "nav-links", ...links), badge, theme);
 
   function update({ current, names, mode }) {
     for (const link of links) {
