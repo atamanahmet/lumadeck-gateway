@@ -34,6 +34,8 @@ type Config struct {
 	Feed   *upstream.Feed
 	Power  Power
 	Music  Music
+	// Preferences may be nil, which leaves replies uncompressed.
+	Preferences Preferences
 	// Terminal is the Unix socket of the web terminal.
 	Terminal string
 	// Check gives the channel for the next login check of an open connection.
@@ -52,17 +54,30 @@ func Handler(config Config) http.Handler {
 		reply(w, session(deviceOf(r)))
 	})
 	api.HandleFunc("POST /api/system", requireRole(pairing.User, system(config.Power)))
-	api.HandleFunc("PUT /api/music/{name}", requireRole(pairing.User, upload(config.Music)))
+	save := requireRole(pairing.User, upload(config.Music))
+	api.HandleFunc("PUT /api/music/{name}", save)
+	api.HandleFunc("PUT /api/music/{album}/{name}", save)
+	api.HandleFunc("GET /api/albums", albums(config.Music))
+	api.HandleFunc("GET /api/files", requireRole(pairing.User, files(config.Music)))
+	api.HandleFunc("GET /api/cover", cover(config.Music))
+	api.HandleFunc("GET /api/settings", showSettings(config.Preferences))
+	api.HandleFunc("POST /api/settings", requireRole(pairing.Admin, changeSettings(config.Preferences)))
 	api.HandleFunc("GET /api/admin/request", requireRole(pairing.Admin, waiting(devices)))
 	api.HandleFunc("POST /api/admin/accept", requireRole(pairing.Admin, accept(devices)))
 	api.HandleFunc("POST /api/admin/reject", requireRole(pairing.Admin, reject(devices)))
 	api.HandleFunc("GET /api/admin/devices", requireRole(pairing.Admin, list(devices)))
 	api.HandleFunc("POST /api/admin/remove", requireRole(pairing.Admin, remove(devices)))
 
+	packed := func(next http.Handler) http.Handler {
+		if config.Preferences == nil {
+			return next
+		}
+		return compress(config.Preferences.Compression, next)
+	}
 	mux := http.NewServeMux()
-	mux.Handle("GET /", http.FileServerFS(config.Page))
-	mux.HandleFunc("POST /api/join", join(devices))
-	protected := requireLogin(devices, api)
+	mux.Handle("GET /", packed(http.FileServerFS(config.Page)))
+	mux.Handle("POST /api/join", packed(join(devices)))
+	protected := packed(requireLogin(devices, api))
 	mux.Handle("GET /api/", protected)
 	mux.Handle("POST /api/", protected)
 	mux.Handle("PUT /api/", protected)

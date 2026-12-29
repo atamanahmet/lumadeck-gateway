@@ -12,7 +12,7 @@ import (
 const linkName = "link"
 
 // order is the order in which a browser gets events. Other names are ignored.
-var order = []string{"state", "disc", "position", "screen", "animations", linkName}
+var order = []string{"state", "disc", "position", "library", "screen", "animations", linkName}
 
 // Event is the newest line of one event name.
 type Event struct {

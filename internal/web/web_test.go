@@ -125,11 +125,14 @@ func TestHandler_AnAdminAcceptsAGuestAndRolesHold(t *testing.T) {
 	want(visitor, "GET", "/api/session", "", http.StatusOK, `"guest"`)
 	want(visitor, "POST", "/api/player", `{"v":1,"id":"1","cmd":"player.play"}`, http.StatusOK, "unavailable")
 	want(visitor, "POST", "/api/player", `{"v":1,"id":"1","cmd":"anim.thumbnail"}`, http.StatusOK, "unavailable")
-	for _, cmd := range []string{"drive.eject", "anim.upload_begin", "anim.remove", "made.up"} {
+	for _, cmd := range []string{"drive.eject", "anim.upload_begin", "anim.remove", "playlist.add", "library.delete", "playlist.remove", "made.up"} {
 		want(visitor, "POST", "/api/player", `{"v":1,"id":"1","cmd":"`+cmd+`"}`, http.StatusOK, "not_allowed")
 	}
 	want(visitor, "POST", "/api/system", `{"action":"shutdown"}`, http.StatusForbidden, "")
 	want(visitor, "PUT", "/api/music/a.mp3", "x", http.StatusForbidden, "")
+	want(visitor, "GET", "/api/files?album=a", "", http.StatusForbidden, "")
+	want(visitor, "PUT", "/api/music/a/b.flac", "x", http.StatusForbidden, "")
+	want(visitor, "POST", "/api/settings", `{"compression":false}`, http.StatusForbidden, "")
 	want(visitor, "GET", "/api/admin/devices", "", http.StatusForbidden, "")
 	want(visitor, "GET", "/terminal/", "", http.StatusForbidden, "")
 

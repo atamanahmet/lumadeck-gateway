@@ -4,7 +4,7 @@ Phone access to [lumadeck-hifi](https://github.com/atamanahmet/lumadeck-hifi) an
 
 ## Status
 
-Certificate, joining with roles, protection, the API to the player and the screen, power buttons, music upload, web terminal, the page and the service files. Not tried with the real services, on a phone or on a Pi.
+Certificate, joining with roles, protection, the API to the player and the screen, power buttons, music upload and library, web terminal, the page and the service files. Not tried with the real services, on a phone or on a Pi.
 
 ## On the Pi
 
@@ -132,8 +132,14 @@ All but joining need an accepted device, and some a role.
     GET  /api/session        name and role
     POST /api/system         {"action":"standby"}, or wake, restart, shutdown
     PUT  /api/music/<name>   the file as body, application/octet-stream, up to 1 GB
+    PUT  /api/music/<album>/<name>   the same, into an album folder
+    GET  /api/albums         [{"folder":...,"cover":version or null}]
+    GET  /api/files?album=<folder>   [{"name":...,"size":...}], user
+    GET  /api/cover?album=<folder>   cover.jpg or cover.png, else 404
+    GET  /api/settings       {"compression":true}
+    POST /api/settings       the same form, admin
 
-Music goes to `~/Music` and keeps 500 MB of the disk free. The player cannot play files yet.
+Music goes to `~/Music` and keeps 500 MB of the disk free. The player plays the FLAC files of that folder, set the same music folder for both. A folder is an album, its cover is `cover.jpg` or `cover.png` inside it. Only an admin replaces a cover.
 
 `serve` looks for `player.sock` and `screen.sock` in `$XDG_RUNTIME_DIR/lumadeck`. Use `-player` and `-screen` for other paths.
 

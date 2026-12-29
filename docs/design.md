@@ -31,7 +31,13 @@ HTTP/2 over TLS puts all requests of a browser on one connection. Commands use P
 | `GET /api/events` | yes | events of both services |
 | `GET /api/session` | yes | name and role of this device |
 | `POST /api/system` | user | `standby`, `wake`, `restart` or `shutdown` |
-| `PUT /api/music/{name}` | user | store a music file |
+| `PUT /api/music/{name}` | user | store a music file in the music folder, to be removed once the app stops calling it |
+| `PUT /api/music/{album}/{name}` | user | store a file in an album folder |
+| `GET /api/albums` | yes | every folder with the version of its cover |
+| `GET /api/files?album=` | user | name and size of the files of a folder |
+| `GET /api/cover?album=` | yes | cover image of a folder |
+| `GET /api/settings` | yes | gateway settings |
+| `POST /api/settings` | admin | change gateway settings |
 | `GET /api/admin/request` and `/devices` | admin | the waiting device, all devices |
 | `POST /api/admin/accept`, `/reject`, `/remove` | admin | decide on a device, remove one |
 | `/terminal/` | admin | web terminal |
@@ -51,6 +57,11 @@ Events:
 
     event: link
     data: {"player":"up","screen":"down"}
+
+Compression:
+
+- Text replies and page files are sent with gzip when the browser takes it. Events, images, fonts and the terminal are not compressed.
+- On by default. An admin turns it off with `{"compression":false}`. The choice is kept in `preferences.json` in the gateway folder.
 
 ## 4. Connections to the services
 
@@ -93,7 +104,10 @@ The first admin is accepted on the Pi with `lumadeck-gateway accept <number> adm
 |---|---|---|---|
 | Play, pause, stop, skip, volume, shuffle | yes | yes | yes |
 | Screen mode, pick an animation | yes | yes | yes |
+| Browse and play the library, see the playlist | yes | yes | yes |
 | Eject, pick a release, upload animations and music | no | yes | yes |
+| Add to the playlist, list the files of an album | no | yes | yes |
+| Delete songs and folders, remove from the playlist, replace a cover | no | no | yes |
 | Sleep, wake, restart, shut down | no | yes | yes |
 | Remove animations | no | no | yes |
 | Accept and remove devices, terminal | no | no | yes |
@@ -133,7 +147,14 @@ Out: access from outside the home, release selection, offline page, native app.
 - Shut down halts the Pi. Only a button between GPIO3 and ground starts it again.
 - An optional button on GPIO3 toggles sleep while the Pi runs (`button` in the config). Not wired yet.
 - The terminal is `ttyd` on a Unix socket, run as its own user service. It runs `ssh localhost` with a password. The gateway only passes it through, and drops the cookie.
-- Uploaded music is stored in one folder. The player cannot play files yet, that is work in `lumadeck-hifi`.
+
+## Music library
+
+- The player plays the FLAC files of its music folder. The gateway uploads into the same folder (`music` in the config) and serves what the player protocol does not: album folders, file lists and covers.
+- An upload makes one folder level. Folders copied by hand can be deeper, they are listed and their covers are served.
+- An album takes any file type. Hidden names and `Saved.m3u`, the playlist of the player, are refused. No file is replaced, except a cover by an admin.
+- A cover is `cover.jpg`, else `cover.png`. Replacing one removes the other.
+- No path leaves the music folder. Symbolic links inside it are not followed.
 
 ## 10. Open questions
 

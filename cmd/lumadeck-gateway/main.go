@@ -25,6 +25,7 @@ import (
 	"github.com/atamanahmet/lumadeck-gateway/internal/music"
 	"github.com/atamanahmet/lumadeck-gateway/internal/pairing"
 	"github.com/atamanahmet/lumadeck-gateway/internal/power"
+	"github.com/atamanahmet/lumadeck-gateway/internal/preferences"
 	"github.com/atamanahmet/lumadeck-gateway/internal/ui"
 	"github.com/atamanahmet/lumadeck-gateway/internal/upstream"
 	"github.com/atamanahmet/lumadeck-gateway/internal/web"
@@ -111,6 +112,10 @@ func serve(args []string, settings config.Config, store *pairing.Store) error {
 	if err != nil {
 		return err
 	}
+	choices, err := preferences.Load(settings.Folder)
+	if err != nil {
+		return err
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	player := upstream.NewCommands(*playerSocket, upstream.ReplyLimit)
@@ -118,7 +123,7 @@ func serve(args []string, settings config.Config, store *pairing.Store) error {
 	screen := upstream.NewCommands(*screenSocket, upstream.ReplyLimit)
 	defer screen.Close()
 	feed := upstream.NewFeed([]upstream.Source{
-		{Name: "player", Path: *playerSocket, Topics: []string{"state", "position", "disc"}},
+		{Name: "player", Path: *playerSocket, Topics: []string{"state", "position", "disc", "library"}},
 		{Name: "screen", Path: *screenSocket, Topics: []string{"screen", "animations"}},
 	}, time.After)
 	defer feed.Close()
@@ -132,16 +137,17 @@ func serve(args []string, settings config.Config, store *pairing.Store) error {
 	}
 	server := &http.Server{
 		Handler: web.Handler(web.Config{
-			Page:     ui.Files,
-			Devices:  store,
-			Known:    func(host string) bool { return loaded.Leaf.VerifyHostname(host) == nil },
-			Player:   player,
-			Screen:   screen,
-			Feed:     feed,
-			Power:    deck,
-			Music:    music.New(settings.Music),
-			Terminal: settings.Terminal,
-			Check:    func() <-chan time.Time { return time.After(20 * time.Second) },
+			Page:        ui.Files,
+			Devices:     store,
+			Known:       func(host string) bool { return loaded.Leaf.VerifyHostname(host) == nil },
+			Player:      player,
+			Screen:      screen,
+			Feed:        feed,
+			Power:       deck,
+			Music:       music.New(settings.Music),
+			Preferences: choices,
+			Terminal:    settings.Terminal,
+			Check:       func() <-chan time.Time { return time.After(20 * time.Second) },
 		}),
 		TLSConfig:         &tls.Config{Certificates: []tls.Certificate{loaded}, MinVersion: tls.VersionTLS12},
 		ReadHeaderTimeout: 10 * time.Second,

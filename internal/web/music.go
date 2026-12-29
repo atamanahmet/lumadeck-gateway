@@ -8,17 +8,23 @@ import (
 	"time"
 
 	"github.com/atamanahmet/lumadeck-gateway/internal/music"
+	"github.com/atamanahmet/lumadeck-gateway/internal/pairing"
 )
 
 // idleLimit is how long an upload may stand still.
 const idleLimit = 30 * time.Second
 
-// Music keeps uploaded files.
+// Music keeps uploaded files and lists them.
 type Music interface {
 	Add(name string, size int64, data io.Reader) error
+	AddToAlbum(album, name string, size int64, data io.Reader, replaceCover bool) error
+	Albums() ([]music.Album, error)
+	Files(album string) ([]music.File, error)
+	Cover(album string) (music.Cover, error)
 }
 
-// upload saves the body as the file named in the path. One upload runs at a time.
+// upload saves the body as the file named in the path, in an album folder when the
+// path has one. One upload runs at a time. Only an admin replaces a cover.
 func upload(store Music) http.HandlerFunc {
 	busy := make(chan struct{}, 1)
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -33,12 +39,19 @@ func upload(store Music) http.HandlerFunc {
 		if err := control.SetWriteDeadline(time.Time{}); err != nil {
 			log.Printf("upload: clear time limit: %v", err)
 		}
-		err := store.Add(r.PathValue("name"), r.ContentLength, &steadyReader{data: r.Body, control: control})
+		album, name := r.PathValue("album"), r.PathValue("name")
+		body := &steadyReader{data: r.Body, control: control}
+		var err error
+		if album == "" {
+			err = store.Add(name, r.ContentLength, body)
+		} else {
+			err = store.AddToAlbum(album, name, r.ContentLength, body, deviceOf(r).Role >= pairing.Admin)
+		}
 		if limit := control.SetWriteDeadline(time.Now().Add(writeLimit)); limit != nil {
 			log.Printf("upload: set time limit: %v", limit)
 		}
 		switch {
-		case errors.Is(err, music.ErrName):
+		case errors.Is(err, music.ErrName), errors.Is(err, music.ErrAlbumName):
 			http.Error(w, err.Error(), http.StatusBadRequest)
 		case errors.Is(err, music.ErrExists):
 			http.Error(w, err.Error(), http.StatusConflict)
@@ -53,6 +66,58 @@ func upload(store Music) http.HandlerFunc {
 	}
 }
 
+// albums lists the album folders.
+func albums(store Music) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		list, err := store.Albums()
+		if err != nil {
+			failMusic(w, "albums", err)
+			return
+		}
+		reply(w, list)
+	}
+}
+
+// files lists the files of one album.
+func files(store Music) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		list, err := store.Files(r.URL.Query().Get("album"))
+		if err != nil {
+			failMusic(w, "files", err)
+			return
+		}
+		reply(w, list)
+	}
+}
+
+// cover sends the cover of one album. The browser keeps it and asks whether it
+// changed.
+func cover(store Music) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		image, err := store.Cover(r.URL.Query().Get("album"))
+		if err != nil {
+			failMusic(w, "cover", err)
+			return
+		}
+		defer image.Close()
+		w.Header().Set("Cache-Control", "private, no-cache")
+		w.Header().Set("ETag", `"`+image.Version+`"`)
+		steady := &steadyWriter{ResponseWriter: w, control: http.NewResponseController(w)}
+		http.ServeContent(steady, r, image.Info.Name(), image.Info.ModTime(), image)
+	}
+}
+
+// failMusic answers with 404 for a missing album or cover. Other errors are only
+// logged.
+func failMusic(w http.ResponseWriter, action string, err error) {
+	if errors.Is(err, music.ErrNotFound) {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	log.Printf("%s: %v", action, err)
+	http.Error(w, action+" failed", http.StatusInternalServerError)
+}
+
 // steadyReader moves the read limit forward while data arrives.
 type steadyReader struct {
 	data    io.Reader
@@ -65,4 +130,18 @@ func (s *steadyReader) Read(into []byte) (int, error) {
 		return 0, err
 	}
 	return s.data.Read(into)
+}
+
+// steadyWriter moves the write limit forward while data leaves.
+type steadyWriter struct {
+	http.ResponseWriter
+	control *http.ResponseController
+}
+
+// Write sends the next part within writeLimit.
+func (s *steadyWriter) Write(data []byte) (int, error) {
+	if err := s.control.SetWriteDeadline(time.Now().Add(writeLimit)); err != nil {
+		return 0, err
+	}
+	return s.ResponseWriter.Write(data)
 }
