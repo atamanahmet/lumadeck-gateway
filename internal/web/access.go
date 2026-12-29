@@ -28,6 +28,7 @@ var commandRole = map[string]pairing.Role{
 	"screen.set_mode":   pairing.Guest,
 	"anim.list":         pairing.Guest,
 	"anim.select":       pairing.Guest,
+	"anim.thumbnail":    pairing.Guest,
 	"drive.eject":       pairing.User,
 	"disc.select":       pairing.User,
 	"anim.upload_begin": pairing.User,
