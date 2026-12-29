@@ -24,6 +24,8 @@
   --size-cover-min: 8rem;
   --size-cover-wide: min(100%, 80dvh);
   --size-icon: 1.75rem;
+  --size-album: 9rem;
+  --size-album-head: 6rem;
   --size-button-min: 8rem;
   --size-thumbnail: 15rem;
   --disabled-opacity: 0.5;
@@ -52,7 +54,10 @@
   --choice-selected-background: var(--color-text);
   --choice-selected-text: var(--color-background);
 
-  --nav-gap: var(--space-5);
+  --nav-gap: var(--space-1);
+  --nav-text: var(--text-small);
+  --nav-justify: space-between;
+  --nav-padding: var(--space-3);
   --nav-mark: var(--color-accent);
   --nav-mark-width: 3px;
 
@@ -61,7 +66,7 @@
 
   --transport-height: 4rem;
   --transport-gap: var(--space-2);
-  --transport-columns: 1fr 1.5fr 1fr;
+  --transport-columns: 1fr 1.5fr 1fr 1fr;
   --transport-radius: var(--button-radius);
   --transport-background: var(--button-background);
   --transport-text: var(--button-text);
@@ -82,14 +87,14 @@
   --track-current-text: var(--color-accent);
   --track-current-fill: var(--color-accent-soft);
 
-  --volume-height: var(--size-touch);
-  --volume-bar-height: 0.75rem;
-  --volume-thumb-width: 0.75rem;
-  --volume-thumb-height: 1.75rem;
-  --volume-radius: var(--radius-input);
-  --volume-fill: var(--color-accent);
-  --volume-track: var(--color-line);
-  --volume-thumb: var(--color-text);
+  --slider-height: var(--size-touch);
+  --slider-bar-height: 0.75rem;
+  --slider-thumb-width: 0.75rem;
+  --slider-thumb-height: 1.75rem;
+  --slider-radius: var(--radius-input);
+  --slider-fill: var(--color-accent);
+  --slider-track: var(--color-line);
+  --slider-thumb: var(--color-text);
 
   --input-radius: var(--radius-input);
   --input-border-width: var(--border-strong);

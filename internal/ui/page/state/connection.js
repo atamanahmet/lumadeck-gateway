@@ -7,7 +7,7 @@ const requestLife = 120000;
 /**
  * Keeps the login and the event stream, and reports what changes.
  */
-export function createConnection({ onJoined, onUnpaired, onPlayer, onScreen, onLink, onStatus, onWaiting }) {
+export function createConnection({ onJoined, onUnpaired, onPlayer, onScreen, onLink, onLive, onStatus, onWaiting }) {
   let events = null;
   let retry = 0;
   let waitingUntil = 0;
@@ -56,7 +56,10 @@ export function createConnection({ onJoined, onUnpaired, onPlayer, onScreen, onL
   function listen() {
     events?.close();
     events = openEvents();
-    events.addEventListener("open", () => onStatus(""));
+    events.addEventListener("open", () => {
+      onStatus("");
+      onLive();
+    });
     events.addEventListener("error", () => {
       onStatus("Reconnecting");
       if (events.readyState === EventSource.CLOSED) {

@@ -9,6 +9,10 @@ const errors = {
     unavailable: "Cannot reach the player. Try again in a moment.",
     not_allowed: "Your role does not allow this.",
     internal: "Something went wrong on the deck. Try again.",
+    no_such_file: "That file is gone or cannot be played.",
+    playlist_full: "The playlist is full.",
+    invalid_args: "The player did not accept that.",
+    unknown_command: "The player needs an update for this.",
   },
   screen: {
     busy: "Another upload is running. Try again when it ends.",
@@ -25,7 +29,10 @@ const errors = {
 
 const uploadStopped = { not_found: "The upload stopped. Try again." };
 
+export const outdatedScreen = "The screen needs an update for picture settings.";
+
 const commandErrors = {
+  "screen.set_picture": { unknown_command: outdatedScreen },
   "anim.upload_chunk": uploadStopped,
   "anim.upload_end": uploadStopped,
 };

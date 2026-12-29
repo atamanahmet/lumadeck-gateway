@@ -1,12 +1,26 @@
 /**
- * Fetches the cover once per disc and release.
+ * The CD cover, saved on the device by disc and release.
  */
-export function createCoverLoader(fetchCover, onChange) {
+export function createCoverLoader(fetchCover, onChange, openStore = () => caches.open("lumadeck-disc-covers")) {
   let wanted = "";
   let source = "";
 
+  async function fetched(key) {
+    const store = await openStore().catch(() => null);
+    const saved = await store?.match(key);
+    if (saved) {
+      return saved.text();
+    }
+    const { mime, data } = await fetchCover();
+    const image = `data:${mime};base64,${data}`;
+    await store?.put(key, new Response(image)).catch(() => {});
+    return image;
+  }
+
   async function load(disc) {
-    const key = disc?.has_cover ? `${disc.disc_id} ${disc.album?.release}` : "";
+    const key = disc?.has_cover
+      ? `disc-covers/${encodeURIComponent(disc.disc_id)}?release=${encodeURIComponent(disc.album?.release ?? "")}`
+      : "";
     if (key === wanted) {
       return;
     }
@@ -17,9 +31,9 @@ export function createCoverLoader(fetchCover, onChange) {
       return;
     }
     try {
-      const { mime, data } = await fetchCover();
+      const image = await fetched(key);
       if (key === wanted) {
-        source = `data:${mime};base64,${data}`;
+        source = image;
         onChange();
       }
     } catch {

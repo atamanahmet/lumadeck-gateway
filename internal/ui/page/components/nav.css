@@ -1,8 +1,10 @@
 .nav {
   display: flex;
   flex-wrap: wrap;
+  justify-content: var(--nav-justify);
   gap: var(--nav-gap);
-  padding: 0 var(--page-padding);
+  padding: 0 var(--nav-padding);
+  font-size: var(--nav-text);
 }
 
 .nav a {

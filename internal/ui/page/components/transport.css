@@ -6,6 +6,8 @@
 
 .transport .button {
   min-height: var(--transport-height);
+  min-width: 0;
+  padding: 0;
   border-radius: var(--transport-radius);
   background: var(--transport-background);
   color: var(--transport-text);

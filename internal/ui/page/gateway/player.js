@@ -4,6 +4,7 @@ const player = (cmd, args) => send("player", cmd, args);
 
 export const play = (track) => player("player.play", track ? { track } : undefined);
 export const pause = () => player("player.pause");
+export const stop = () => player("player.stop");
 export const previous = () => player("player.prev");
 export const next = () => player("player.next");
 export const setVolume = (level) => player("player.volume", { level });

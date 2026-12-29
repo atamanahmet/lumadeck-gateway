@@ -13,7 +13,8 @@ export async function call(path, options) {
     throw new Error("This device is not paired.");
   }
   if (!response.ok) {
-    throw new Error((await response.text()) || `The gateway refused the request (${response.status}).`);
+    const message = (await response.text()) || `The gateway refused the request (${response.status}).`;
+    throw Object.assign(new Error(message), { status: response.status });
   }
   return response;
 }
@@ -29,7 +30,7 @@ export async function send(service, cmd, args) {
   const response = await post(`api/${service}`, { v: 1, id: String(++last), cmd, args });
   const reply = await response.json();
   if (!reply.ok) {
-    throw new Error(errorText(service, reply.error, cmd));
+    throw Object.assign(new Error(errorText(service, reply.error, cmd)), { code: reply.error.code });
   }
   return reply.result;
 }

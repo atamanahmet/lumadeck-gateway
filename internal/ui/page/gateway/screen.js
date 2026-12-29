@@ -3,6 +3,7 @@ import { send } from "./request.js";
 const screen = (cmd, args) => send("screen", cmd, args);
 
 export const setMode = (mode) => screen("screen.set_mode", { mode });
+export const setPicture = (picture) => screen("screen.set_picture", picture);
 export const select = (name) => screen("anim.select", { name });
 export const remove = (name) => screen("anim.remove", { name });
 export const thumbnail = async (name) => (await screen("anim.thumbnail", { name })).data;

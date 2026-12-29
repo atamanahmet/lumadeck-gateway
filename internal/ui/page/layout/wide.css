@@ -2,6 +2,13 @@ body {
   max-width: var(--size-page-wide);
 }
 
+.nav {
+  --nav-gap: var(--space-5);
+  --nav-text: var(--text-body);
+  --nav-justify: flex-start;
+  --nav-padding: var(--page-padding);
+}
+
 .page {
   align-items: start;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -14,15 +21,17 @@ body {
 .deck {
   grid-template-areas:
     "power    devices"
-    "music    devices"
     "terminal devices";
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto 1fr;
 }
 
 .deck > .power { grid-area: power; }
-.deck > .music { grid-area: music; }
 .deck > .devices { grid-area: devices; }
 .deck > .terminal { grid-area: terminal; }
+
+.settings > .picture {
+  grid-row: span 2;
+}
 
 .disc {
   column-gap: var(--page-gap);

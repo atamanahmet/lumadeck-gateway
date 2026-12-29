@@ -1,18 +1,21 @@
-export function createVolume({ onChange }) {
+/**
+ * A labelled range that reports its value only when it is released.
+ */
+export function createSlider({ label, name, min = 0, max = 100, onChange }) {
   const element = document.createElement("label");
-  element.className = "volume";
+  element.className = `slider ${name}`;
   const text = document.createElement("span");
-  text.textContent = "Volume";
+  text.textContent = label;
   const input = document.createElement("input");
   input.type = "range";
-  input.min = 0;
-  input.max = 100;
+  input.min = min;
+  input.max = max;
   const output = document.createElement("output");
   element.append(text, input, output);
   let dragging = false;
 
   function show() {
-    input.style.setProperty("--level", `${input.value}%`);
+    input.style.setProperty("--level", `${((input.value - min) / (max - min)) * 100}%`);
     output.textContent = input.value;
   }
 
@@ -30,16 +33,16 @@ export function createVolume({ onChange }) {
     onChange(Number(input.value));
   });
 
-  function update({ volume, ready }) {
-    input.disabled = !ready;
+  function update({ value, enabled }) {
+    input.disabled = !enabled;
     if (!dragging) {
-      input.value = volume;
+      input.value = value;
       show();
     }
-    if (!ready) {
+    if (!enabled) {
       output.textContent = "";
     }
   }
 
-  return { element, update };
+  return { element, update, value: () => Number(input.value) };
 }

@@ -5,11 +5,17 @@ const needed = {
   upload: "user",
   deck: "user",
   power: "user",
-  music: "user",
+  addMusic: "user",
+  addToPlaylist: "user",
+  removeFromPlaylist: "admin",
+  deleteMusic: "admin",
+  changeCover: "admin",
   removeAnimation: "admin",
   requests: "admin",
   devices: "admin",
   terminal: "admin",
+  picture: "admin",
+  network: "admin",
 };
 
 export function allowed(role, feature) {
