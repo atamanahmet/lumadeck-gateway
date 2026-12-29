@@ -10,9 +10,12 @@
 }
 
 .request .button-row {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
 }
 
 .request .button {
-  padding: 0 var(--space-1);
+  flex: 1 1 auto;
+  padding: 0 var(--space-2);
+  overflow-wrap: normal;
 }

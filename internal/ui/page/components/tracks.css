@@ -7,8 +7,8 @@
 }
 
 .track {
-  display: grid;
-  grid-template-columns: var(--track-number-width) minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
@@ -23,7 +23,17 @@
   touch-action: manipulation;
 }
 
+.track span:first-child {
+  min-width: var(--track-number-width);
+}
+
+.track span:last-child {
+  margin-left: auto;
+}
+
 .track span:nth-child(2) {
+  flex: 1 1 var(--track-title-min);
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

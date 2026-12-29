@@ -19,6 +19,9 @@ export function createTransport({ onPrevious, onPlay, onPause, onNext }) {
   element.append(previous, play, next);
 
   function update(view) {
+    for (const button of [previous, play, next]) {
+      button.disabled = !view.ready;
+    }
     if (playing === view.playing) {
       return;
     }

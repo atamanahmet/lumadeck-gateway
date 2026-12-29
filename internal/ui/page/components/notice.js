@@ -29,5 +29,9 @@ export function createNotice() {
     }
   }
 
-  return { element, update, attempt };
+  function clear() {
+    error.textContent = "";
+  }
+
+  return { element, update, attempt, clear };
 }

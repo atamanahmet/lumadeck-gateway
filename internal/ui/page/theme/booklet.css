@@ -4,14 +4,16 @@
   --palette-paper: #f4f5f2;
   --palette-ink: #15181c;
   --palette-blue: #1f3fae;
-  --palette-blue-soft: #ccd5f4;
   --palette-line: #d5d7d3;
   --palette-red: #a3261d;
 
+  --accent-soft-strength: 22%;
+  --accent-contrast: 7;
+
   --color-background: var(--palette-paper);
   --color-text: var(--palette-ink);
-  --color-accent: var(--palette-blue);
-  --color-accent-soft: var(--palette-blue-soft);
+  --color-accent: var(--cover-accent, var(--palette-blue));
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) var(--accent-soft-strength), var(--color-background));
   --color-line: var(--palette-line);
   --color-error: var(--palette-red);
   --color-focus: var(--palette-blue);

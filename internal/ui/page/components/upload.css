@@ -4,6 +4,10 @@
   margin-top: var(--space-3);
 }
 
+.upload-hint {
+  display: block;
+}
+
 .upload input {
   display: block;
   width: 100%;

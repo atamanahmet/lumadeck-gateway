@@ -1,6 +1,6 @@
 import { createButton } from "./button.js";
 
-export function createUpload({ label, accept, multiple, onUpload, attempt }) {
+export function createUpload({ label, hint, accept, multiple, onUpload, attempt }) {
   const element = document.createElement("form");
   element.className = "upload";
   const caption = document.createElement("label");
@@ -10,6 +10,12 @@ export function createUpload({ label, accept, multiple, onUpload, attempt }) {
   input.accept = accept;
   input.multiple = multiple;
   input.required = true;
+  if (hint) {
+    const limits = document.createElement("span");
+    limits.className = "upload-hint";
+    limits.textContent = hint;
+    caption.append(limits);
+  }
   caption.append(input);
   const button = createButton({ label: "Upload", name: "upload-send", onClick: () => {} });
   button.type = "submit";

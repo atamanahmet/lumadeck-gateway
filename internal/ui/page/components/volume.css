@@ -50,6 +50,11 @@
   background: var(--volume-thumb);
 }
 
+.volume input:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
 .volume output {
   min-width: 3ch;
   text-align: right;

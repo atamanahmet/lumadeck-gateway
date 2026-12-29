@@ -25,6 +25,7 @@
   --size-cover-wide: min(100%, 80dvh);
   --size-icon: 1.75rem;
   --size-button-min: 8rem;
+  --size-thumbnail: 15rem;
   --disabled-opacity: 0.5;
   --size-icon-main: 2.25rem;
   --focus-width: 3px;
@@ -77,6 +78,7 @@
   --track-line: var(--color-line);
   --track-line-width: var(--border-thin);
   --track-number-width: 2rem;
+  --track-title-min: 6rem;
   --track-current-text: var(--color-accent);
   --track-current-fill: var(--color-accent-soft);
 

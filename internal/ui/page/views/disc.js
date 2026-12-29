@@ -26,11 +26,13 @@ export function createDisc(actions) {
     cover.update({ source: view.cover, track: view.track });
     titles.update(view);
     tracks.update(view);
-    volume.update(view.volume);
+    volume.update(view);
     transport.update(view);
     release.update(view);
     shuffle.textContent = view.shuffle ? "Shuffle on" : "Shuffle off";
     eject.hidden = !view.canEject;
+    shuffle.disabled = !view.ready;
+    eject.disabled = !view.ready;
   }
 
   return { element, update };

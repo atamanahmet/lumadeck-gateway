@@ -30,10 +30,14 @@ export function createVolume({ onChange }) {
     onChange(Number(input.value));
   });
 
-  function update(level) {
+  function update({ volume, ready }) {
+    input.disabled = !ready;
     if (!dragging) {
-      input.value = level;
+      input.value = volume;
       show();
+    }
+    if (!ready) {
+      output.textContent = "";
     }
   }
 

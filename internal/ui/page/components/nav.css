@@ -1,5 +1,6 @@
 .nav {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--nav-gap);
   padding: 0 var(--page-padding);
 }
@@ -7,6 +8,8 @@
 .nav a {
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: var(--size-touch);
   min-height: var(--size-touch);
   border-bottom: var(--nav-mark-width) solid transparent;
   color: var(--color-text);

@@ -7,6 +7,10 @@
   padding: 0;
 }
 
+.notice-error::first-letter {
+  text-transform: uppercase;
+}
+
 .notice-error {
   color: var(--color-error);
   font-weight: var(--weight-strong);

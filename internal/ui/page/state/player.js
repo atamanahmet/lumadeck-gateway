@@ -1,11 +1,5 @@
+import { driveText, errorText } from "../messages.js";
 import { clock } from "./clock.js";
-
-const driveText = {
-  no_disc: "No disc",
-  reading: "Reading the disc",
-  lost: "The drive is gone",
-  not_answering: "The drive does not answer, plug it in again",
-};
 
 export const emptyPlayer = { up: null, state: null, disc: null };
 
@@ -36,7 +30,8 @@ function noticeText(up, state) {
   if (!state) {
     return "";
   }
-  return driveText[state.drive] ?? state.error?.message ?? (state.status === "loading" ? "Loading" : "");
+  const error = state.error ? errorText("player", state.error) : null;
+  return driveText[state.drive] ?? error ?? (state.status === "loading" ? "Loading" : "");
 }
 
 /**
@@ -48,6 +43,7 @@ export function describePlayer({ up, state, disc }) {
   const track = tracks.find((each) => each.number === state.track);
   const album = current?.album;
   return {
+    ready: state !== null,
     title: track?.title ?? album?.title ?? (tracks.length ? "Audio CD" : "Nothing playing"),
     subtitle: [track?.artist ?? album?.artist, track ? album?.title : null].filter(Boolean).join(", "),
     notice: noticeText(up, state),

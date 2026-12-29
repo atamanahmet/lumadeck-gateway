@@ -5,6 +5,7 @@ const screen = (cmd, args) => send("screen", cmd, args);
 export const setMode = (mode) => screen("screen.set_mode", { mode });
 export const select = (name) => screen("anim.select", { name });
 export const remove = (name) => screen("anim.remove", { name });
+export const thumbnail = async (name) => (await screen("anim.thumbnail", { name })).data;
 
 /**
  * The file name without its ending, limited to what the screen service accepts.
