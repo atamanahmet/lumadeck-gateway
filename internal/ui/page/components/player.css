@@ -4,10 +4,23 @@
 }
 
 .player-now {
+  position: relative;
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
   font-weight: var(--weight-title);
+  text-align: left;
+  cursor: pointer;
+}
+
+.player-now::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--size-touch);
+  content: "";
 }
 
 .player-title {

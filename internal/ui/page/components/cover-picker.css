@@ -1,0 +1,31 @@
+.cover-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.cover-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--size-album-head), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+}
+
+.button.cover-choice {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2);
+}
+
+.cover-state {
+  font-size: var(--text-small);
+}
+
+.cover-note:empty {
+  display: none;
+}

@@ -120,13 +120,13 @@
   align-self: start;
 }
 
-.picture-controls {
+.settings .picture-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--column-gap);
 }
 
-.picture-controls > :not(.slider) {
+.settings .picture-controls > :not(.slider) {
   grid-column: 1 / -1;
 }
 
@@ -148,9 +148,22 @@
   width: min(100%, var(--size-album-cover));
 }
 
+.library-pick:has(.cover-picker) .album-head .album-art {
+  width: var(--size-album-head);
+}
+
 .disc .cover-card {
   width: min(100cqw, 100cqh);
   padding: var(--space-4);
+}
+
+.display > .side,
+.display > .main {
+  display: flex;
+}
+
+.display .card {
+  order: 0;
 }
 
 .wide-only {

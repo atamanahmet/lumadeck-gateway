@@ -17,14 +17,17 @@ import { createRequest } from "./components/request.js";
 import { createRowArt } from "./components/row-art.js";
 import { createCoverAccent } from "./state/accent.js";
 import { createAdmin } from "./state/admin.js";
+import { createAlbumCovers, withChoices } from "./state/album-covers.js";
 import { prepareAnimation } from "./state/animation-fit.js";
 import { createCatalog } from "./state/catalog.js";
 import { createConnection } from "./state/connection.js";
 import { createCoverLoader } from "./state/cover.js";
+import { toCover } from "./state/cover-image.js";
 import { createCoverThumbs } from "./state/cover-thumbs.js";
 import { createCovers } from "./state/covers.js";
 import { createFontStore } from "./state/font-store.js";
 import { createFonts } from "./state/fonts.js";
+import { placeOf } from "./state/library.js";
 import { createNetwork } from "./state/network.js";
 import * as playerState from "./state/player.js";
 import { createPreferences } from "./state/preferences.js";
@@ -35,10 +38,9 @@ import { createTheme } from "./state/theme.js";
 import { createThumbnails } from "./state/thumbnails.js";
 import { createDeck } from "./views/deck.js";
 import { createDisc } from "./views/disc.js";
-import { createGallery } from "./views/gallery.js";
+import { createDisplay } from "./views/display.js";
 import { createJoin } from "./views/join.js";
 import { createLibrary } from "./views/library.js";
-import { createPanel } from "./views/panel.js";
 import { createSettings } from "./views/settings.js";
 
 let session = null;
@@ -96,13 +98,12 @@ const disc = createDisc({
   onPlay: (track) => run(() => player.play(track)),
   onRelease: (release) => run(() => player.selectRelease(release)),
 });
-const panel = createPanel({
+const display = createDisplay({
   onMode: (mode) => run(() => screen.setMode(mode)),
-});
-const gallery = createGallery({
   onSelect: (name) => run(() => screen.select(name)),
   onRemove: (name) => run(() => screen.remove(name)),
   onUpload: async (file, report) => screen.upload(file.name, await prepareAnimation(file, report), report),
+  onPicture: setPicture,
   attempt: notice.attempt,
 });
 const deck = createDeck({
@@ -163,10 +164,39 @@ const addMusic = createAddMusic({
   attempt: notice.attempt,
 });
 const actions = libraryActions({ run, catalog });
-const library = createLibrary(actions, addMusic, { rowArt: createRowArt(coverThumbs), onTab: render });
+const albumCovers = createAlbumCovers({
+  files: music.files,
+  upload: music.upload,
+  read: music.coverBlob,
+  thumb: coverThumbs.request,
+  shrink: toCover,
+  choices: () => preferences.values().coverChoice,
+  choose: (folder, choice) => {
+    const { [folder]: before, ...others } = preferences.values().coverChoice;
+    preferences.set("coverChoice", choice ? { ...others, [folder]: choice } : others);
+  },
+  onAdded: catalog.loadFolders,
+  onChange: () => {
+    coverCount += 1;
+    render();
+  },
+});
+const library = createLibrary(actions, addMusic, {
+  rowArt: createRowArt(coverThumbs),
+  albumCovers: {
+    view: albumCovers.view,
+    open: (folder) => notice.attempt(() => albumCovers.load(folder)),
+    pick: albumCovers.pick,
+    add: (folder, file) => notice.attempt(() => albumCovers.add(folder, file)),
+    replace: (folder, file) => notice.attempt(() => albumCovers.replace(folder, file)),
+  },
+  onTab: render,
+  onPlayed: (from) => preferences.set("playedFrom", from),
+});
 const controls = createPlayer({
   ...actions,
   onSeek: seek,
+  onOpen: showPlaying,
   onEject: () => run(player.eject),
   onPlay: () => {
     const state = playerModel.state;
@@ -181,11 +211,23 @@ const controls = createPlayer({
 });
 const join = createJoin({ onAsk: (name) => notice.attempt(() => connection.ask(name)) });
 
-const pages = { disc, library, panel, animations: gallery, settings, deck };
-const nav = createNav([["disc", "Disc"], ["library", "Library"], ["panel", "Panel"], ["animations", "Animations"], ["settings", "Settings"], ["deck", "Deck"]],
+const pages = { disc, library, display, settings, deck };
+const nav = createNav([["disc", "Disc"], ["library", "Library"], ["display", "Display"], ["settings", "Settings"], ["deck", "Deck"]],
   { onTheme: theme.toggle });
-const nowCard = createNowCard();
+const nowCard = createNowCard({ onOpen: showPlaying });
 const dock = element("div", "dock", nowCard.element, controls.element);
+
+/**
+ * Goes to the CD, or to the list of the playing file.
+ */
+function showPlaying() {
+  const { path } = playerState.describePlayback(playerModel);
+  location.hash = path ? "library" : "disc";
+  render();
+  if (path) {
+    library.reveal(placeOf(path, preferences.values().playedFrom));
+  }
+}
 
 /**
  * Uses an uploaded font for headings or text, or the system font for null.
@@ -221,27 +263,27 @@ function render() {
   const playback = playerState.describePlayback(playerModel);
   const { songs, folders, playlist, version } = catalog.data();
   const playingSong = songs?.find((song) => song.path === playback.path);
-  const viewNotice = { disc: playerView.notice, library: playerModel.up === false ? playerView.notice : playback.error, panel: screenView.notice, animations: screenView.notice, settings: "", deck: "" }[current];
+  const viewNotice = { disc: playerView.notice, library: playerModel.up === false ? playerView.notice : playback.error, display: screenView.notice, settings: "", deck: "" }[current];
   notice.update(linkStatus || (session ? viewNotice : ""));
   coverAccent(cover.source(), theme.fromCover());
   disc.update({ ...playerView, song: playingSong?.title ?? "", cover: cover.source(), canPick: can("pickRelease") });
-  if (current === "panel" || current === "animations") {
+  if (current === "display") {
     thumbnails.sync(screenView.animations);
   } else {
     thumbnails.sync(null);
   }
   const animations = screenView.animations?.map((animation) => ({ ...animation, image: thumbnails.source(animation) })) ?? null;
-  panel.update({ ...screenView, animations });
-  gallery.update({ ...screenView, animations, canUpload: can("upload"), canRemove: can("removeAnimation") });
-  deck.update({ can, devices, ownName: session?.name, storage: storage.view() });
+  display.update({ ...screenView, animations, can, canUpload: can("upload"), canRemove: can("removeAnimation") });
+  deck.update({ can, devices, ownName: session?.name, storage: storage.view(preferences.values().storageUnit) });
+  const shownFolders = withChoices(folders, preferences.values().coverChoice);
   if (current === "library") {
-    const withCover = folders?.filter((folder) => folder.cover);
+    const withCover = shownFolders?.filter((folder) => folder.cover);
     covers.sync(library.showsAlbums() ? (withCover ?? null) : null);
     if (withCover) {
       coverThumbs.keep(withCover);
     }
   }
-  const coverItem = (folder) => folders?.find((each) => each.folder === folder && each.cover);
+  const coverItem = (folder) => shownFolders?.find((each) => each.folder === folder && each.cover);
   const coverOf = (folder) => (coverItem(folder) ? covers.source(coverItem(folder)) : "");
   if (playback.path) {
     preferences.set("last", playback.path);
@@ -331,7 +373,7 @@ window.addEventListener("hashchange", () => {
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme.systemChanged);
 createFullText();
-document.body.append(nav.element, notice.element, request.element, disc.element, library.element, panel.element, gallery.element, settings.element, deck.element, dock, join.element);
+document.body.append(nav.element, notice.element, request.element, disc.element, library.element, display.element, settings.element, deck.element, dock, join.element);
 notice.attempt(fonts.load).then(() => root.classList.remove("fonts-wait"));
 join.element.hidden = true;
 request.update(null);

@@ -11,6 +11,7 @@ import { createFontsView } from "./fonts.js";
 const names = [["tag", "Album tag"], ["folder", "Folder name"]];
 const plays = [["list", "Whole list"], ["song", "This song only"]];
 const switches = [["on", "On"], ["off", "Off"]];
+const units = ["KB", "MB", "GB", "TB"].map((unit) => [unit, unit]);
 const bars = [["tall", "Tall"], ["medium", "Medium"], ["slim", "Slim"], ["thin", "Thin"]];
 
 function field(label, options, name, onPick) {
@@ -38,7 +39,9 @@ export function createSettings(actions, { theme, fonts }) {
   const albumNames = field("Album names", names, "album-names", (value) => actions.onPreference("albumNames", value));
   const tap = field("A tap on a song plays", plays, "tap-plays", (value) => actions.onPreference("tapPlays", value));
   const bar = field("Top bar height on wide screens", bars, "bar-size", (value) => actions.onPreference("barSize", value));
-  const device = createSection({ title: "This device", name: "device" }, ...albumNames.nodes, ...tap.nodes, ...bar.nodes);
+  const unit = field("Storage shown in", units, "storage-unit", (value) => actions.onPreference("storageUnit", value));
+  const device = createSection({ title: "This device", name: "device" },
+    ...albumNames.nodes, ...tap.nodes, ...bar.nodes, ...unit.nodes);
   const volume = createVolumeSetting({ onChange: actions.onPreference });
   const volumeSection = createSection({ title: "Volume icon", name: "volume-icon" }, ...volume.nodes);
   const compression = field("Compression", switches, "compression", (value) => actions.onCompression(value === "on"));
@@ -63,6 +66,7 @@ export function createSettings(actions, { theme, fonts }) {
     albumNames.update(view.preferences.albumNames, true);
     tap.update(view.preferences.tapPlays, true);
     bar.update(view.preferences.barSize, true);
+    unit.update(view.preferences.storageUnit, true);
     const known = view.compression !== null;
     compression.update(known ? (view.compression ? "on" : "off") : null, known);
     if (open === "colors") {

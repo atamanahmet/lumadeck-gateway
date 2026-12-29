@@ -16,7 +16,7 @@ const fits = [["fit", "Fit"], ["fill", "Fill"], ["stretch", "Stretch"]];
  * The picture settings of the panel. Every change sends all values. An older
  * screen reports no fit, then none is sent.
  */
-export function createPicture({ onChange }) {
+export function createPicture({ onChange, name = "picture-fit" }) {
   const element = document.createElement("div");
   element.className = "picture-controls";
   const note = document.createElement("p");
@@ -36,7 +36,7 @@ export function createPicture({ onChange }) {
     },
   });
   const shape = createChoice({
-    name: "picture-fit",
+    name,
     label: "Animation size",
     options: fits,
     onPick: (value) => {

@@ -23,7 +23,7 @@
   width: auto;
 }
 
-.pick-actions > .stack:has(.picker) {
+.pick-actions > .stack:has(.cover-picker) {
   flex-basis: 100%;
 }
 

@@ -1,7 +1,5 @@
 import * as library from "../gateway/library.js";
-import * as music from "../gateway/music.js";
 import * as player from "../gateway/player.js";
-import { coverName } from "../state/upload-plan.js";
 
 /**
  * What the library view can do. A changed playlist is shown from the reply.
@@ -20,9 +18,5 @@ export function libraryActions({ run, catalog }) {
     onAdd: (paths) => playlist(() => library.addToPlaylist(paths)),
     onRemove: (path) => playlist(() => library.removeFromPlaylist([path])),
     onDelete: (path) => run(() => library.remove([path])),
-    onCover: (folder, file) => run(async () => {
-      await music.upload(folder, coverName(file), file);
-      await catalog.loadFolders();
-    }),
   };
 }

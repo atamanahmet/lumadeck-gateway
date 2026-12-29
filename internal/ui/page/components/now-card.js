@@ -1,5 +1,5 @@
 import { element } from "./element.js";
-import { focusWhenCut } from "./full-text.js";
+import { cuttable } from "./full-text.js";
 
 const parts = [
   ["circle", { cx: 30, cy: 34, r: 28, class: "record" }],
@@ -28,13 +28,13 @@ function record() {
 /**
  * What plays now, beside the player on wide screens.
  */
-export function createNowCard() {
-  const title = element("h2", "now-title");
-  focusWhenCut(title);
-  const artist = element("p", "now-artist");
-  const from = element("p", "now-from");
-  const card = element("section", "now card", record(), element("div", "now-text", title, artist, from));
-  card.setAttribute("aria-label", "Now playing");
+export function createNowCard({ onOpen }) {
+  const title = cuttable(element("span", "now-title"));
+  const artist = element("span", "now-artist");
+  const from = element("span", "now-from");
+  const card = element("button", "now card", record(), element("span", "now-text", title, artist, from));
+  card.type = "button";
+  card.addEventListener("click", onOpen);
 
   function update(view) {
     for (const [node, text] of [[title, view.title], [artist, view.artist], [from, view.from]]) {
@@ -42,6 +42,8 @@ export function createNowCard() {
         node.textContent = text;
       }
     }
+    card.disabled = !view.from;
+    card.setAttribute("aria-label", ["Now playing", view.title, view.artist, view.from].filter(Boolean).join(", "));
   }
 
   return { element: card, update };

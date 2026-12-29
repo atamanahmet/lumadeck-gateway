@@ -8,7 +8,7 @@ export const coverKey = ({ folder, cover }) => `covers/${encodeURIComponent(fold
 export function createCovers(fetchCover, onChange, openStore = () => caches.open("lumadeck-covers")) {
   return createImageCache({
     keyOf: coverKey,
-    fetchImage: ({ folder }) => fetchCover(folder),
+    fetchImage: ({ folder, file }) => fetchCover(folder, file),
     toSource: (data) => data,
     onChange,
     openStore,

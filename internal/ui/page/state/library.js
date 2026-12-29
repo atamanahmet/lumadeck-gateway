@@ -98,4 +98,15 @@ export function startQueue({ songs, paths, last, mode }) {
   return queueFrom(paths.includes(path) ? paths : folder(), path, mode);
 }
 
+/**
+ * Where to show the playing file: the list it was started from, else its album.
+ */
+export function placeOf(path, from) {
+  const wholeGrid = from?.tab === "albums" && from.open === null;
+  if (from?.paths.includes(path) && !wholeGrid) {
+    return { tab: from.tab, open: from.open };
+  }
+  return { tab: "albums", open: folderOf(path) };
+}
+
 export const songsUnder = (songs, folder) => songs.filter((song) => song.path.startsWith(`${folder}/`)).length;

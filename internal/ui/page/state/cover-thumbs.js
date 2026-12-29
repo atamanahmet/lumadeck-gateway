@@ -30,7 +30,7 @@ export function createCoverThumbs(fetchCover, {
     keyOf: coverKey,
     async fetchImage(item) {
       const full = await openFull().then((store) => store.match(coverKey(item))).catch(() => undefined);
-      return shrink(full ? await full.text() : await fetchCover(item.folder));
+      return shrink(full ? await full.text() : await fetchCover(item.folder, item.file));
     },
     toSource: (data) => data,
     onChange: () => {},

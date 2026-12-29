@@ -1,5 +1,5 @@
 const key = "lumadeck-preferences";
-const defaults = { albumNames: "tag", tapPlays: "list", volumeIcon: "wave", customIcon: "", barSize: "medium",
+const defaults = { albumNames: "tag", tapPlays: "list", volumeIcon: "wave", customIcon: "", barSize: "medium", storageUnit: "GB", coverChoice: {},
   headingSize: 100, headingWeight: "700", headingStyle: "normal", bodySize: 100, bodyWeight: "400", bodyStyle: "normal" };
 
 /**

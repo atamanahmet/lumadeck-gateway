@@ -2,7 +2,6 @@ import { volumeIcon } from "../icons.js";
 import { clock } from "../state/clock.js";
 import { createButton, setLabel } from "./button.js";
 import { element } from "./element.js";
-import { focusWhenCut } from "./full-text.js";
 import { createSlider } from "./slider.js";
 import { createTransport } from "./transport.js";
 
@@ -11,9 +10,10 @@ import { createTransport } from "./transport.js";
  */
 export function createPlayer(actions) {
   const title = element("span", "player-title");
-  focusWhenCut(title);
   const time = element("span", "player-time");
-  const now = element("div", "player-now", title, time);
+  const now = element("button", "player-now", title, time);
+  now.type = "button";
+  now.addEventListener("click", actions.onOpen);
 
   let length = null;
   const elapsed = element("span", "seek-time");
@@ -46,6 +46,7 @@ export function createPlayer(actions) {
     const name = view.now?.title ?? "";
     if (title.textContent !== name) {
       title.textContent = name;
+      now.setAttribute("aria-label", `Show what plays: ${name}`);
     }
     length = view.now?.length_ms ?? null;
     now.hidden = !view.now;

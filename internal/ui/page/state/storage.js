@@ -1,12 +1,12 @@
-const units = ["B", "KB", "MB", "GB", "TB"];
+const steps = { KB: 1, MB: 2, GB: 3, TB: 4 };
 
 /**
- * A size in the units of the SD card label, 1 GB is a thousand million bytes.
+ * A size in the chosen unit. 1 GB is a thousand million bytes, as on the label
+ * of an SD card.
  */
-export function sizeText(bytes) {
-  const step = bytes < 1000 ? 0 : Math.min(units.length - 1, Math.floor(Math.log10(bytes) / 3));
-  const value = bytes / 1000 ** step;
-  return `${value < 10 && step ? value.toFixed(1) : Math.round(value)} ${units[step]}`;
+export function sizeText(bytes, unit) {
+  const value = bytes / 1000 ** steps[unit];
+  return `${value.toLocaleString("en", { maximumFractionDigits: value < 1 ? 3 : 1 })} ${unit}`;
 }
 
 /**
@@ -14,25 +14,34 @@ export function sizeText(bytes) {
  * there is nothing to draw.
  */
 export function createStorage(fetchStorage, onChange) {
-  let view = { text: "Loading", used: null };
+  let space = null;
+  let note = "Loading";
 
-  function keep(next) {
-    view = next;
+  function keep(next, text = "") {
+    space = next;
+    note = text;
     onChange();
   }
 
   async function load() {
     try {
-      const { free, total } = await fetchStorage();
-      keep({ text: `${sizeText(free)} free of ${sizeText(total)}`, used: (total - free) / total });
+      keep(await fetchStorage());
     } catch (error) {
       if (error.status !== 404) {
-        keep({ text: "The free space could not be read. Open this page again.", used: null });
+        keep(null, "The free space could not be read. Open this page again.");
         throw error;
       }
-      keep({ text: "The gateway needs an update to show the free space.", used: null });
+      keep(null, "The gateway needs an update to show the free space.");
     }
   }
 
-  return { load, view: () => view };
+  function view(unit) {
+    if (!space) {
+      return { text: note, used: null };
+    }
+    const { free, total } = space;
+    return { text: `${sizeText(free, unit)} free of ${sizeText(total, unit)}`, used: (total - free) / total };
+  }
+
+  return { load, view };
 }

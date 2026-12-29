@@ -2,6 +2,16 @@
   flex-direction: row;
   align-items: center;
   gap: var(--space-4);
+  text-align: left;
+  cursor: pointer;
+}
+
+.now:enabled:hover {
+  border-color: var(--color-accent-bright);
+}
+
+.now:disabled {
+  cursor: default;
 }
 
 .now-disc {
@@ -10,7 +20,9 @@
 }
 
 .now-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -18,7 +30,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: var(--font-heading);
   font-size: var(--text-body);
+  font-style: var(--style-heading);
+  font-weight: var(--weight-heading);
+  line-height: var(--line-title);
 }
 
 .now-from {
