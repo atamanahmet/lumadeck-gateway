@@ -21,6 +21,10 @@
   margin-top: var(--space-3);
 }
 
+.picture-fit .choice {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .section .field {
   margin: var(--space-3) 0 var(--space-2);
 }

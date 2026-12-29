@@ -16,7 +16,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  background: linear-gradient(to right, var(--track-current-fill) var(--progress), transparent var(--progress));
   font-weight: var(--weight-strong);
 }
 
@@ -31,6 +30,17 @@
 .bar-time {
   flex: none;
   font-variant-numeric: tabular-nums;
+}
+
+.bar-seek {
+  --slider-height: 1.5rem;
+  --slider-bar-height: 0.25rem;
+  --slider-thumb-height: 0.75rem;
+}
+
+.bar-seek span,
+.bar-seek output {
+  display: none;
 }
 
 .bar-row {

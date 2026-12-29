@@ -1,4 +1,4 @@
-import { call } from "./request.js";
+import { call, putFile } from "./request.js";
 
 const query = (path, album) => `${path}?album=${encodeURIComponent(album)}`;
 
@@ -18,10 +18,6 @@ export async function cover(album) {
   });
 }
 
-export function upload(album, name, file) {
-  return call(`api/music/${encodeURIComponent(album)}/${encodeURIComponent(name)}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/octet-stream" },
-    body: file,
-  });
+export function upload(album, name, file, onProgress) {
+  return putFile(`api/music/${encodeURIComponent(album)}/${encodeURIComponent(name)}`, file, onProgress);
 }

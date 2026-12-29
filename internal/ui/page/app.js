@@ -122,6 +122,24 @@ function setPicture(picture) {
   });
 }
 
+/**
+ * Moves the seek bar at once, and shows the real position when the player
+ * refuses.
+ */
+function seek(position) {
+  playerModel = playerState.withSeek(playerModel, position);
+  render();
+  notice.attempt(async () => {
+    try {
+      await player.seek(position);
+    } catch (error) {
+      playerModel = playerState.withoutSeek(playerModel);
+      render();
+      throw error;
+    }
+  });
+}
+
 const settings = createSettings({
   onPicture: setPicture,
   onCompression: (on) => notice.attempt(() => network.setCompression(on)),
@@ -139,6 +157,7 @@ const actions = libraryActions({ run, catalog });
 const library = createLibrary(actions, addMusic);
 const bar = createPlayerBar({
   ...actions,
+  onSeek: seek,
   onPlay: () => {
     const state = playerModel.state;
     if (shownPage === "library" && (state?.source !== "files" || state.status === "stopped")) {

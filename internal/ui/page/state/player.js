@@ -5,16 +5,23 @@ export const emptyPlayer = { up: null, state: null, disc: null };
 
 export function applyEvent(player, { event, data }) {
   if (event === "state") {
-    return { ...player, state: data };
+    return { ...player, state: data, seek: null };
   }
   if (event === "position" && player.state) {
-    return { ...player, state: { ...player.state, ...data } };
+    return { ...player, state: { ...player.state, ...data }, seek: null };
   }
   if (event === "disc") {
     return { ...player, disc: data };
   }
   return player;
 }
+
+/**
+ * Shows a jump at once, until the player sends a position or a state.
+ */
+export const withSeek = (player, position_ms) => ({ ...player, seek: position_ms });
+
+export const withoutSeek = (player) => ({ ...player, seek: null });
 
 /**
  * Forgets state and disc while the player is not running.
@@ -37,7 +44,7 @@ function noticeText(up, state) {
 /**
  * What plays or is paused, from a file or from the CD.
  */
-export function describePlayback({ state }) {
+export function describePlayback({ state, seek }) {
   const files = state?.source === "files";
   return {
     ready: state !== null,
@@ -45,7 +52,7 @@ export function describePlayback({ state }) {
     path: files ? state.path : null,
     playing: files && (state.status === "playing" || state.status === "loading"),
     stopped: state?.status === "stopped",
-    elapsed: files ? state.position_ms : 0,
+    elapsed: files ? (seek ?? state.position_ms) : 0,
     error: files && state.error ? errorText("player", state.error) : "",
     shuffle: state?.shuffle ?? false,
     volume: state?.volume ?? 0,
@@ -62,7 +69,9 @@ export function describeBar(model, songs, onLibrary) {
   if (playback.path) {
     const song = songs?.find(({ path }) => path === playback.path);
     const title = song?.title ?? playback.path.slice(playback.path.lastIndexOf("/") + 1);
-    return { ...playback, hidden: false, now: { title, length_ms: song?.length_ms ?? null } };
+    const length_ms = song?.length_ms ?? null;
+    const seek = length_ms ? { enabled: model.state.status !== "loading" } : null;
+    return { ...playback, hidden: false, now: { title, length_ms }, seek };
   }
   if (onLibrary || !active) {
     return { ...playback, hidden: !onLibrary, now: null };

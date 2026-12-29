@@ -8,7 +8,7 @@ export function createGallery(actions) {
   const rows = createRows({ empty: "No animations yet. A user can add a GIF." });
   const upload = createUpload({
     label: "Add a GIF",
-    hint: "GIF, up to 240 x 240, 4 MB, 200 frames.",
+    hint: "GIF, up to 480 x 480, 4 MiB. Long animations may be refused.",
     accept: "image/gif",
     multiple: false,
     onUpload: ([file], report) => actions.onUpload(file, report),

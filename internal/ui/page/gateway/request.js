@@ -8,15 +8,35 @@ let last = 0;
  */
 export async function call(path, options) {
   const response = await fetch(path, options);
-  if (response.status === 401) {
-    document.dispatchEvent(new Event("unpaired"));
-    throw new Error("This device is not paired.");
-  }
   if (!response.ok) {
-    const message = (await response.text()) || `The gateway refused the request (${response.status}).`;
-    throw Object.assign(new Error(message), { status: response.status });
+    throw refusal(response.status, response.status === 401 ? "" : await response.text());
   }
   return response;
+}
+
+function refusal(status, text) {
+  if (status === 401) {
+    document.dispatchEvent(new Event("unpaired"));
+    return new Error("This device is not paired.");
+  }
+  return Object.assign(new Error(text || `The gateway refused the request (${status}).`), { status });
+}
+
+/**
+ * Sends a file and reports the bytes sent, which fetch cannot do. Fails like
+ * call does.
+ */
+export function putFile(path, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("PUT", path);
+    request.setRequestHeader("Content-Type", "application/octet-stream");
+    request.upload.onprogress = (event) => onProgress?.(event.loaded);
+    request.onload = () =>
+      (request.status >= 200 && request.status < 300 ? resolve() : reject(refusal(request.status, request.responseText)));
+    request.onerror = () => reject(new Error("The connection to the gateway was lost."));
+    request.send(file);
+  });
 }
 
 export function post(path, body) {
