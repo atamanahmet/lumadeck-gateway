@@ -21,6 +21,7 @@ type Music interface {
 	Albums() ([]music.Album, error)
 	Files(album string) ([]music.File, error)
 	Cover(album string) (music.Cover, error)
+	Space() (free, total uint64, err error)
 }
 
 // upload saves the body as the file named in the path, in an album folder when the
@@ -104,6 +105,23 @@ func cover(store Music) http.HandlerFunc {
 		w.Header().Set("ETag", `"`+image.Version+`"`)
 		steady := &steadyWriter{ResponseWriter: w, control: http.NewResponseController(w)}
 		http.ServeContent(steady, r, image.Info.Name(), image.Info.ModTime(), image)
+	}
+}
+
+/**
+ * storage sends the free and total bytes of the disk that holds the music.
+ */
+func storage(store Music) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		free, total, err := store.Space()
+		if err != nil {
+			failMusic(w, "storage", err)
+			return
+		}
+		reply(w, struct {
+			Free  uint64 `json:"free"`
+			Total uint64 `json:"total"`
+		}{free, total})
 	}
 }
 

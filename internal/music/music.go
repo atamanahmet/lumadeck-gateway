@@ -46,12 +46,12 @@ var (
 // Store is the music folder.
 type Store struct {
 	folder string
-	free   func(folder string) (uint64, error)
+	space  func(folder string) (free, total uint64, err error)
 }
 
 // New returns the store in folder.
 func New(folder string) *Store {
-	return &Store{folder: folder, free: freeSpace}
+	return &Store{folder: folder, space: diskSpace}
 }
 
 // Add saves size bytes of data as the music file name in the folder itself. It
@@ -123,17 +123,29 @@ func (s *Store) AddToAlbum(album, name string, size int64, data io.Reader, repla
 	return nil
 }
 
+/**
+ * Space makes the music folder and returns the free and total bytes of its file
+ * system.
+ */
+func (s *Store) Space() (free, total uint64, err error) {
+	if err := os.MkdirAll(s.folder, 0o700); err != nil {
+		return 0, 0, fmt.Errorf("make music folder: %w", err)
+	}
+	free, total, err = s.space(s.folder)
+	if err != nil {
+		return 0, 0, fmt.Errorf("read free space: %w", err)
+	}
+	return free, total, nil
+}
+
 // prepare makes the music folder, checks size against it and opens it.
 func (s *Store) prepare(size int64) (*os.Root, error) {
 	if size <= 0 || size > MaxSize {
 		return nil, ErrSize
 	}
-	if err := os.MkdirAll(s.folder, 0o700); err != nil {
-		return nil, fmt.Errorf("make music folder: %w", err)
-	}
-	free, err := s.free(s.folder)
+	free, _, err := s.Space()
 	if err != nil {
-		return nil, fmt.Errorf("read free space: %w", err)
+		return nil, err
 	}
 	if free < uint64(size)+reserve {
 		return nil, ErrSize

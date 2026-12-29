@@ -136,6 +136,7 @@ All but joining need an accepted device, and some a role.
     GET  /api/albums         [{"folder":...,"cover":version or null}]
     GET  /api/files?album=<folder>   [{"name":...,"size":...}], user
     GET  /api/cover?album=<folder>   cover.jpg or cover.png, else 404
+    GET  /api/storage        {"free":bytes,"total":bytes} of the music disk, user
     GET  /api/settings       {"compression":true}
     POST /api/settings       the same form, admin
 

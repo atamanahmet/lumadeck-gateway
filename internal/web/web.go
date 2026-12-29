@@ -60,6 +60,7 @@ func Handler(config Config) http.Handler {
 	api.HandleFunc("GET /api/albums", albums(config.Music))
 	api.HandleFunc("GET /api/files", requireRole(pairing.User, files(config.Music)))
 	api.HandleFunc("GET /api/cover", cover(config.Music))
+	api.HandleFunc("GET /api/storage", requireRole(pairing.User, storage(config.Music)))
 	api.HandleFunc("GET /api/settings", showSettings(config.Preferences))
 	api.HandleFunc("POST /api/settings", requireRole(pairing.Admin, changeSettings(config.Preferences)))
 	api.HandleFunc("GET /api/admin/request", requireRole(pairing.Admin, waiting(devices)))

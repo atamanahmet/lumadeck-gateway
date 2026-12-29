@@ -36,6 +36,7 @@ HTTP/2 over TLS puts all requests of a browser on one connection. Commands use P
 | `GET /api/albums` | yes | every folder with the version of its cover |
 | `GET /api/files?album=` | user | name and size of the files of a folder |
 | `GET /api/cover?album=` | yes | cover image of a folder |
+| `GET /api/storage` | user | free and total bytes of the disk of the music folder |
 | `GET /api/settings` | yes | gateway settings |
 | `POST /api/settings` | admin | change gateway settings |
 | `GET /api/admin/request` and `/devices` | admin | the waiting device, all devices |

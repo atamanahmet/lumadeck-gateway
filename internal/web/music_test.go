@@ -2,15 +2,19 @@ package web
 
 import (
 	"compress/gzip"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/atamanahmet/lumadeck-gateway/internal/music"
+	"github.com/atamanahmet/lumadeck-gateway/internal/pairing"
 	"github.com/atamanahmet/lumadeck-gateway/internal/preferences"
+	"github.com/atamanahmet/lumadeck-gateway/internal/ui"
 )
 
 func TestCover_IsSentAndNotAgainWhileUnchanged(t *testing.T) {
@@ -67,6 +71,33 @@ func TestCompress_PacksTextOnlyWhileOn(t *testing.T) {
 	}
 	if got := get("application/json").Header().Get("Content-Encoding"); got != "" {
 		t.Errorf("encoding while off = %q, want none", got)
+	}
+}
+
+func TestStorage_IsSentToAUserAndNotToAGuest(t *testing.T) {
+	devices := pairing.New(t.TempDir(), time.Now)
+	store := music.New(filepath.Join(t.TempDir(), "music"))
+	server := httptest.NewTLSServer(Handler(Config{Page: ui.Files, Devices: devices, Known: anyHost, Music: store}))
+	defer server.Close()
+	for _, role := range []pairing.Role{pairing.User, pairing.Guest} {
+		do := browser(t, server)
+		_, joined := do("POST", "/api/join", `{"name":"`+role.String()+`"}`)
+		var asked struct{ Number string }
+		if err := json.Unmarshal([]byte(joined), &asked); err != nil {
+			t.Fatal(err)
+		}
+		if err := devices.Accept(asked.Number, role); err != nil {
+			t.Fatal(err)
+		}
+		status, text := do("GET", "/api/storage", "")
+		switch {
+		case role == pairing.Guest:
+			if status != http.StatusForbidden {
+				t.Errorf("guest = %d, want 403", status)
+			}
+		case status != http.StatusOK || !strings.Contains(text, `"free":`) || !strings.Contains(text, `"total":`):
+			t.Errorf("user = %d %s, want free and total", status, text)
+		}
 	}
 }
 
