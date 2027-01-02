@@ -35,6 +35,14 @@
   padding: var(--space-3);
 }
 
+.deck .section.services {
+  padding: var(--space-3) var(--space-2);
+}
+
+.library-playing {
+  display: none;
+}
+
 .wide-only {
   display: none !important;
 }
@@ -65,6 +73,7 @@
 }
 
 .dock .now,
+.dock > .lyrics-open,
 .nameplate {
   display: none;
 }
@@ -76,6 +85,7 @@
 .player-buttons {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-1);
 }
 
 .player-buttons .button-label {

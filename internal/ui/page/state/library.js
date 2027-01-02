@@ -34,15 +34,17 @@ export function mainArtist(names) {
 
 const inAlbumOrder = (a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.title.localeCompare(b.title);
 
+export const albumTag = (songs) => shared(songs, "album");
+
 /**
  * Groups the songs by folder. Naming "tag" uses the album tag when all songs of
- * a folder share it.
+ * a folder share it. choices holds another naming for single folders.
  */
-export function albumsOf(songs, naming) {
+export function albumsOf(songs, naming, choices = {}) {
   const folders = Map.groupBy(songs, (song) => folderOf(song.path));
   return [...folders].map(([folder, list]) => ({
     folder,
-    title: (naming === "tag" && folder && shared(list, "album")) || lastPart(folder),
+    title: ((choices[folder] ?? naming) === "tag" && folder && albumTag(list)) || lastPart(folder),
     artist: mainArtist(list.map((song) => song.artist)),
     year: shared(list, "year"),
     plays: list.reduce((sum, song) => sum + song.plays, 0),
@@ -57,8 +59,12 @@ export const genresOf = (songs) => [...new Set(songs.flatMap((song) => song.genr
 const text = (a, b) => (a === null) - (b === null) || (a ?? "").localeCompare(b ?? "");
 const most = (a, b) => (b ?? -Infinity) - (a ?? -Infinity) || 0;
 
+const byAlbum = (a, b) => text(a.album ?? null, b.album ?? null)
+  || folderOf(a.path ?? "").localeCompare(folderOf(b.path ?? "")) || inAlbumOrder(a, b);
+
 const orders = {
   title: (a, b) => text(a.title, b.title),
+  album: byAlbum,
   artist: (a, b) => text(a.artist, b.artist),
   year: (a, b) => most(a.year, b.year),
   plays: (a, b) => most(a.plays, b.plays),

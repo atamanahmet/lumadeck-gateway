@@ -42,5 +42,7 @@ export function createNav(pages, { onTheme }) {
     }
   }
 
-  return { element, update };
+  const link = (name) => links.find((each) => each.dataset.page === name);
+
+  return { element, link, update };
 }

@@ -1,0 +1,90 @@
+.crumbs,
+.file-tools,
+.file-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.crumbs {
+  align-items: center;
+}
+
+.crumb {
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.crumb + .crumb::before {
+  margin-right: var(--space-2);
+  content: "/";
+}
+
+.crumb[aria-current="page"] {
+  font-weight: var(--weight-title);
+}
+
+.file-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-list li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-height: var(--size-row);
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+.file-check {
+  display: grid;
+  place-items: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+}
+
+.file-name {
+  min-height: var(--size-touch);
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+button.file-name {
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+span.file-name {
+  align-content: center;
+}
+
+.file-size {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.file-menu {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  padding-bottom: var(--space-2);
+}
+
+.picker-folders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-y: auto;
+}

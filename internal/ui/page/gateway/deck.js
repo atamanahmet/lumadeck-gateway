@@ -2,6 +2,8 @@ import { call, post } from "./request.js";
 
 export const storage = async () => (await call("api/storage")).json();
 export const power = (action) => post("api/system", { action });
+export const services = async () => (await call("api/services", { signal: AbortSignal.timeout(10000) })).json();
+export const command = (name, action) => post(`api/services/${name}/${action}`, {});
 
 export async function pendingRequest() {
   const response = await call("api/admin/request");

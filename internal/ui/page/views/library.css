@@ -38,10 +38,20 @@
 }
 
 .filters select {
-  flex: 1 1 var(--size-control-min);
+  flex: 1 1 0;
+}
+
+.view-pick {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.view-pick .button {
+  padding: 0 var(--space-2);
 }
 
 .album-grid,
+.album-list,
 .song-list,
 .plan ul,
 .plan-report {
@@ -68,6 +78,29 @@
   text-align: left;
 }
 
+.album-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1);
+}
+
+.album-list .album {
+  display: grid;
+  grid-template-columns: var(--size-row-art) minmax(0, 1fr);
+  align-content: center;
+  column-gap: var(--space-3);
+  row-gap: 0;
+}
+
+.album-list .album-art {
+  grid-row: span 2;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: var(--text-body);
+}
+
 .album-art {
   display: flex;
   align-items: flex-end;
@@ -80,6 +113,18 @@
   font-family: var(--font-heading);
   font-size: var(--text-title);
   font-weight: var(--weight-title);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: pulse var(--pulse-time) ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: var(--disabled-opacity);
+  }
 }
 
 .album-art:has(img) {
@@ -134,6 +179,44 @@
 
 .album-head > div {
   min-width: 0;
+}
+
+.playing-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.playing-open .album-art {
+  flex: none;
+  width: min(100%, var(--size-album-cover));
+}
+
+.playing-title,
+.playing-artist {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.playing-title {
+  font-family: var(--font-heading);
+  font-size: var(--text-heading);
+  font-style: var(--style-heading);
+  font-weight: var(--weight-heading);
+}
+
+.playing-artist {
+  color: var(--color-muted);
 }
 
 .song-list {
@@ -204,9 +287,25 @@
   align-self: center;
 }
 
-.picker {
-  display: grid;
-  gap: var(--space-1);
+.choices {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+}
+
+.choices-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .add-actions {

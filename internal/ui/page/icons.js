@@ -8,6 +8,14 @@ const solid = {
 };
 const lines = {
   plus: "M12 5v14M5 12h14",
+  lyrics: "M4 6h16M4 11h8M4 16h6M19 18v-7l2.5 2M19 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0",
+  download: "M12 4v15M5 12l7 7 7-7",
+  grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  list: "M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1",
+  book: "M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zm0 0v14",
+  close: "M6 6l12 12M18 6 6 18",
+  file: "M6 3h8l4 4v14H6zM14 3v4h4",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   note: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0",
   check: "M4 12l5 5L20 6",
   back: "M15 5l-7 7 7 7",

@@ -1,0 +1,213 @@
+.volume-track {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  /**
+   * Where the knob centre is at the maximum. Hatch, mark and number share it.
+   */
+  --cap-x: calc(var(--slider-thumb) / 2 + (100% - var(--slider-thumb)) * var(--at, 1));
+}
+
+.volume-track input[type="range"] {
+  flex: none;
+  width: 100%;
+}
+
+.volume-track.capped,
+.volume-track.editable {
+  padding-bottom: var(--size-cap-text);
+}
+
+.volume-track.capped input:not(.cap-marker)::-webkit-slider-runnable-track {
+  background:
+    repeating-linear-gradient(-45deg, var(--color-state-missing) 0 var(--border-thin), transparent var(--border-thin) var(--slider-hatch))
+      right / calc((100% - var(--slider-thumb)) * (1 - var(--at)) + var(--slider-thumb) / 2) 100% no-repeat,
+    linear-gradient(to right, var(--color-accent-bright) var(--level), var(--color-line) var(--level));
+}
+
+.cap-mark,
+.cap-text {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.cap-mark {
+  top: calc(var(--size-touch) / 2 - var(--size-cap-line) / 2);
+  left: var(--cap-x);
+  width: var(--size-cap-width);
+  height: var(--size-cap-line);
+  border-radius: var(--size-cap-width);
+}
+
+.volume-track.capped .cap-mark {
+  display: block;
+}
+
+[data-mark="numbered"] .cap-mark,
+[data-mark="line"] .cap-mark {
+  background: var(--color-text);
+}
+
+[data-mark="ring"] .cap-mark {
+  top: calc(var(--size-touch) / 2 - var(--slider-thumb) / 4);
+  width: calc(var(--slider-thumb) / 2);
+  height: calc(var(--slider-thumb) / 2);
+  border: var(--size-cap-width) solid var(--color-text);
+  border-radius: var(--radius-round);
+}
+
+.cap-text {
+  top: var(--size-touch);
+  left: clamp(3.5ch, var(--cap-x), 100% - 3.5ch);
+  color: var(--color-muted);
+  font-size: var(--text-tiny);
+  line-height: var(--size-cap-text);
+  white-space: nowrap;
+}
+
+[data-mark="numbered"].capped .cap-text {
+  display: block;
+}
+
+.volume-track.editable:not(.capped) .cap-text {
+  display: block;
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+/**
+ * Wider than the bar by the difference of the two handles, so both travel the
+ * same way. Only the handle takes the pointer.
+ */
+.volume-track input.cap-marker {
+  position: absolute;
+  top: 0;
+  left: calc((var(--slider-thumb) - var(--size-touch)) / 2);
+  width: calc(100% + var(--size-touch) - var(--slider-thumb));
+  height: calc(var(--size-touch) + var(--size-cap-text));
+  margin: 0;
+  pointer-events: none;
+}
+
+/**
+ * Leaves out the height of the volume knob.
+ */
+.volume-track input.cap-marker.near {
+  clip-path: polygon(0 0, 100% 0, 100% calc((var(--size-touch) - var(--slider-thumb)) / 2), 0 calc((var(--size-touch) - var(--slider-thumb)) / 2),
+    0 calc((var(--size-touch) + var(--slider-thumb)) / 2), 100% calc((var(--size-touch) + var(--slider-thumb)) / 2), 100% 100%, 0 100%);
+}
+
+.volume-track input.cap-marker::-webkit-slider-runnable-track {
+  height: calc(var(--size-touch) + var(--size-cap-text));
+  background: transparent;
+  box-shadow: none;
+}
+
+.volume-track input.cap-marker::-webkit-slider-thumb {
+  width: var(--size-touch);
+  height: calc(var(--size-touch) + var(--size-cap-text));
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.volume-track input.cap-marker::-moz-range-track,
+.volume-track input.cap-marker::-moz-range-progress {
+  background: transparent;
+}
+
+.volume-track input.cap-marker::-moz-range-thumb {
+  width: var(--size-touch);
+  height: calc(var(--size-touch) + var(--size-cap-text));
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+/**
+ * The drag layer is invisible, so its focus shows on the mark or the number.
+ */
+.volume-track input.cap-marker:focus-visible {
+  outline: 0;
+}
+
+.volume-track.capped input.cap-marker:focus-visible ~ .cap-mark,
+.volume-track:not(.capped) input.cap-marker:focus-visible ~ .cap-text {
+  display: block;
+  outline: var(--focus-width) solid var(--color-focus);
+}
+
+.slider:has(.volume-track) {
+  align-items: flex-start;
+}
+
+.slider:has(.volume-track) > :not(.volume-track) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--size-touch);
+}
+
+.marker-preview {
+  position: relative;
+  display: block;
+  width: var(--size-key-wide);
+  height: var(--size-action);
+}
+
+.marker-preview::before {
+  position: absolute;
+  inset: calc(35% - var(--slider-bar-height) / 2) 0 auto;
+  height: var(--slider-bar-height);
+  border-radius: var(--slider-bar-height);
+  background:
+    repeating-linear-gradient(-45deg, var(--color-state-missing) 0 var(--border-thin), var(--color-line) var(--border-thin) var(--slider-hatch)) right / 35% 100% no-repeat,
+    var(--color-muted);
+  content: "";
+}
+
+.marker-preview::after {
+  position: absolute;
+  top: 60%;
+  left: 65%;
+  transform: translateX(-50%);
+  font-size: var(--text-tiny);
+  white-space: nowrap;
+}
+
+.marker-preview i {
+  position: absolute;
+  top: calc(35% - var(--size-cap-line) / 2);
+  left: 65%;
+  width: var(--size-cap-width);
+  height: var(--size-cap-line);
+  transform: translateX(-50%);
+  border-radius: var(--size-cap-width);
+  background: currentColor;
+}
+
+.marker-preview.numbered::after {
+  content: "max 75";
+}
+
+.marker-preview.ring i {
+  top: calc(35% - var(--slider-thumb) / 4);
+  width: calc(var(--slider-thumb) / 2);
+  height: calc(var(--slider-thumb) / 2);
+  border: var(--size-cap-width) solid currentColor;
+  border-radius: var(--radius-round);
+  background: none;
+}
+
+.marker-preview.hatch i {
+  display: none;
+}

@@ -12,6 +12,9 @@ const errors = {
     no_such_file: "That file is gone or cannot be played.",
     not_seekable: "Only a song that plays or is paused can jump.",
     playlist_full: "The playlist is full.",
+    no_network: "The deck cannot reach the internet.",
+    service_busy: "The online service is busy. Try again later.",
+    name_taken: "That name is already used. Pick another.",
     invalid_args: "The player did not accept that.",
     unknown_command: "The player needs an update for this.",
   },
@@ -32,7 +35,15 @@ const uploadStopped = { not_found: "The upload stopped. Try again." };
 
 export const outdatedScreen = "The screen needs an update for picture settings.";
 
+const fileErrors = {
+  no_such_file: "It is no longer there.",
+  invalid_args: "The deck does not accept that name or place.",
+};
+
 const commandErrors = {
+  "library.files": fileErrors,
+  "library.move": fileErrors,
+  "library.mkdir": fileErrors,
   "screen.set_picture": { unknown_command: outdatedScreen },
   "anim.upload_chunk": uploadStopped,
   "anim.upload_end": uploadStopped,

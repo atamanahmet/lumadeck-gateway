@@ -13,8 +13,11 @@ label:has(.field-input, .file-input) {
 .library-browse input[type="search"],
 .library-browse select,
 .plan input[type="text"],
+.art-search input[type="search"],
+.dialog input:not([type]),
 .plan input:not([type]),
-.release select {
+.release select,
+.volume-end input[type="number"] {
   width: 100%;
   min-width: 0;
   min-height: var(--size-touch);

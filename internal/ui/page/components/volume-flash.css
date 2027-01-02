@@ -1,0 +1,17 @@
+.volume-flash {
+  position: fixed;
+  top: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-thin) solid var(--color-edge);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  box-shadow: var(--bevel-card);
+  color: var(--color-text);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}

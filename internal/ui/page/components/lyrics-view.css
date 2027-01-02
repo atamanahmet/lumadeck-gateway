@@ -1,0 +1,98 @@
+.wide-dialog:has(.lyrics) {
+  height: calc(100dvh - 2 * var(--space-3));
+}
+
+.lyrics {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  text-align: center;
+}
+
+.lyrics-song {
+  color: var(--color-muted);
+}
+
+/**
+ * Both timing rows share the columns: name, minus, value, plus, reset.
+ */
+.lyrics-timing {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: center;
+  gap: var(--space-2);
+  container-type: inline-size;
+}
+
+.lyrics-offset {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: var(--space-2);
+}
+
+.lyrics-offset-name {
+  text-align: start;
+}
+
+@container (max-width: 20rem) {
+  .lyrics-reset {
+    grid-column: 2 / 5;
+  }
+}
+
+.lyrics-offset-value {
+  min-width: 6ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.lyrics-status:empty {
+  display: none;
+}
+
+.lyrics-lines {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lyrics-lines::after {
+  content: "";
+  display: block;
+  height: 50%;
+}
+
+.lyrics-line {
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--color-muted);
+  font-size: var(--text-heading);
+  cursor: pointer;
+}
+
+.lyrics-line:disabled {
+  cursor: default;
+}
+
+.lyrics-line[aria-current="true"] {
+  color: var(--color-text);
+  font-size: var(--text-title);
+  font-weight: var(--weight-title);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lyrics-lines {
+    scroll-behavior: smooth;
+  }
+}

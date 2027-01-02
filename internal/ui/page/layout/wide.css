@@ -88,18 +88,18 @@
   overflow-y: auto;
 }
 
-.settings {
+.tabbed {
   display: flex;
   flex-direction: column;
   gap: var(--column-gap);
 }
 
-.settings > .tabs {
+.tabbed > .tabs {
   align-self: flex-start;
   min-width: min(var(--size-tabs), 100%);
 }
 
-.settings > .tab-panel {
+.tabbed > .tab-panel {
   flex: 1;
   min-height: 0;
 }
@@ -120,6 +120,12 @@
   align-self: start;
 }
 
+.deck .main > .section.services {
+  flex: none;
+  max-width: var(--size-table);
+  padding: var(--space-4);
+}
+
 .settings .picture-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -130,11 +136,16 @@
   grid-column: 1 / -1;
 }
 
+.library-playing {
+  display: flex;
+  flex: none;
+}
+
 .disc > .side {
   container-type: size;
 }
 
-.library:has(.album-head) .library-add {
+.library:has(.library-pick:not([hidden]) .album-head) .library-add {
   display: none;
 }
 
@@ -187,6 +198,27 @@
 
 .dock .now {
   display: flex;
+}
+
+.player-buttons .lyrics-open {
+  display: none;
+}
+
+.dock > .now,
+.dock > .lyrics-open {
+  grid-area: 1 / 1;
+}
+
+.dock > .lyrics-open {
+  display: inline-flex;
+  align-self: center;
+  justify-self: end;
+  margin-right: var(--space-3);
+  padding: 0;
+}
+
+.dock > .now:has(+ .lyrics-open:not([hidden])) {
+  padding-right: calc(var(--size-touch) + 2 * var(--space-3));
 }
 
 .dock .player {

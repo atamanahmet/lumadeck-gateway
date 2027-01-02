@@ -70,9 +70,24 @@
   --size-thumbnail-row: 4.5rem;
   --size-disc-icon: 5.5rem;
   --size-wheel: 12rem;
+  --size-booklet: 64rem;
+  --book-depth: 100rem;
+  --size-book-min: 12rem;
+  --size-number: 6rem;
+  --spin-time: 1.8s;
+  --swing-time: 600ms;
+  --pulse-time: 1.2s;
   --size-swatch: 1.5rem;
+  --size-switch: 2.75rem;
+  --size-dot: 0.625rem;
+  --size-row: 3rem;
+  --size-table: 56rem;
   --disabled-opacity: 0.5;
 
   --slider-bar-height: 0.375rem;
   --slider-thumb: 1.25rem;
+  --slider-hatch: 0.25rem;
+  --size-cap-text: 1.25rem;
+  --size-cap-line: 1.5rem;
+  --size-cap-width: 0.1875rem;
 }

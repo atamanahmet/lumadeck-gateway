@@ -15,8 +15,27 @@
 }
 
 .now-disc {
+  position: relative;
+  flex: none;
   width: var(--size-disc-icon);
   height: var(--size-disc-icon);
+}
+
+.now-disc svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.now-platter {
+  transform-origin: 46.875% 53.125%;
+  animation: turn var(--spin-time) linear infinite paused;
+}
+
+.now.playing .now-platter {
+  animation-play-state: running;
 }
 
 .now-text {
@@ -26,10 +45,15 @@
   min-width: 0;
 }
 
-.now-title {
+.now-title,
+.now-artist,
+.now-from {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.now-title {
   font-family: var(--font-heading);
   font-size: var(--text-body);
   font-style: var(--style-heading);
@@ -63,4 +87,38 @@
   fill: none;
   stroke: var(--color-arm);
   stroke-width: 3;
+  transform-origin: 58px 8px;
+  transform: rotate(-18deg);
+  transition: transform var(--swing-time) ease-in-out;
+}
+
+.now.playing .arm {
+  transform: none;
+}
+
+.shine {
+  fill: none;
+  stroke: var(--color-record-shine);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.label-mark {
+  fill: var(--color-record);
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .now-platter {
+    animation: none;
+  }
+
+  .arm {
+    transition: none;
+  }
 }

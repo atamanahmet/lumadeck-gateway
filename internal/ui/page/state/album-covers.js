@@ -1,6 +1,10 @@
+import { isBookletPage } from "./booklet.js";
+import { waitingText } from "./upload-queue.js";
+
 const imageName = /\.(jpe?g|png)$/i;
 const deckNames = ["cover.jpg", "cover.png"];
 const needsGateway = "Extra covers show after the gateway is updated.";
+const needsPlayer = "The player cannot delete this picture. It is gone, or the player needs an update.";
 
 /**
  * The cover file the deck shows on its screen, or undefined.
@@ -33,14 +37,43 @@ export function withChoices(folders, choices) {
 const chosen = ({ name, size }) => ({ file: name, cover: `${name}-${size}` });
 
 /**
- * The covers of one album: lists them, adds one and keeps the choice of this
- * device. Nothing is ever deleted.
+ * The covers of one album: lists them, adds or deletes one, sets the deck cover
+ * and keeps the choice of this device.
  */
-export function createAlbumCovers({ files, upload, read, thumb, shrink, choices, choose, onAdded, onChange }) {
+export function createAlbumCovers({ files, upload, erase, read, thumb, shrink, choices, choose, onAdded, onChange }) {
   let folder = null;
   let list = [];
   let images = [];
   let note = "";
+  const sending = new Set();
+
+  const put = (wanted, name, picture) => upload(wanted, name, picture, undefined, (waiting) => {
+    if (folder === wanted) {
+      note = waiting ? waitingText : "";
+      onChange();
+    }
+  });
+
+  /**
+   * Runs one upload of a folder. A second tap on the same action does nothing
+   * until the first has ended.
+   */
+  async function during(wanted, action, step) {
+    const id = `${wanted}\n${action}`;
+    if (sending.has(id)) {
+      return;
+    }
+    sending.add(id);
+    onChange();
+    try {
+      await step();
+    } finally {
+      sending.delete(id);
+      onChange();
+    }
+  }
+
+  const uploading = (wanted) => (action) => sending.has(`${wanted}\n${action}`);
 
   async function load(next) {
     folder = next;
@@ -53,8 +86,8 @@ export function createAlbumCovers({ files, upload, read, thumb, shrink, choices,
       return;
     }
     const main = deckCover(found);
-    list = found.filter((file) => imageName.test(file.name)).toSorted((a, b) => (b === main) - (a === main));
-    images = list.map(() => "");
+    list = found.filter((file) => imageName.test(file.name) && !isBookletPage(file.name)).toSorted((a, b) => (b === main) - (a === main));
+    images = list.map(() => null);
     note = list.length ? "" : "This album has no cover yet.";
     onChange();
     await Promise.all(list.map(async (file, index) => {
@@ -73,12 +106,13 @@ export function createAlbumCovers({ files, upload, read, thumb, shrink, choices,
    */
   function view(wanted) {
     if (wanted !== folder) {
-      return { note: "Loading", items: [] };
+      return { note: "Loading", items: [], uploading: uploading(wanted) };
     }
     const main = deckCover(list);
     const picked = list.find((file) => file.name === choices()[folder]?.file) ?? main;
     return {
       note,
+      uploading: uploading(wanted),
       items: list.map((file, index) => ({ name: file.name, image: images[index], deck: file === main, selected: file === picked })),
     };
   }
@@ -95,31 +129,73 @@ export function createAlbumCovers({ files, upload, read, thumb, shrink, choices,
   /**
    * Uploads the picture as a new cover and shows it on this device.
    */
-  async function add(wanted, picture) {
+  const add = (wanted, picture) => during(wanted, "add", async () => {
     const image = await shrink(picture);
     const present = await files(wanted);
     const name = newCoverName(present);
-    await upload(wanted, name, image);
+    await put(wanted, name, image);
     choose(wanted, deckCover(present) ? chosen({ name, size: image.size }) : null);
+    await onAdded();
+    await load(wanted);
+  });
+
+  /**
+   * Uploads the picture as the deck cover, the old one stays as an extra cover.
+   */
+  async function setDeck(wanted, picture) {
+    const image = await shrink(picture);
+    const present = await files(wanted);
+    const old = deckCover(present);
+    if (old) {
+      await put(wanted, newCoverName(present, old.name.slice(-3)), await read(wanted));
+    }
+    await put(wanted, "cover.jpg", image);
+    choose(wanted, null);
+  }
+
+  const replace = (wanted, picture) => during(wanted, "replace", async () => {
+    await setDeck(wanted, picture);
+    await onAdded();
+    await load(wanted);
+  });
+
+  /**
+   * Deletes the picture from the deck.
+   */
+  async function remove(wanted, name) {
+    try {
+      await erase([`${wanted}/${name}`]);
+    } catch (error) {
+      if (error.code !== "no_such_file") {
+        throw error;
+      }
+      note = needsPlayer;
+      onChange();
+      return;
+    }
+    if (choices()[wanted]?.file === name) {
+      choose(wanted, null);
+    }
     await onAdded();
     await load(wanted);
   }
 
   /**
-   * Changes the deck cover, the old one stays as an extra cover.
+   * Makes a listed picture the deck cover. A player that cannot delete leaves
+   * the source file next to it.
    */
-  async function replace(wanted, picture) {
-    const image = await shrink(picture);
-    const present = await files(wanted);
-    const old = deckCover(present);
-    if (old) {
-      await upload(wanted, newCoverName(present, old.name.slice(-3)), await read(wanted));
+  const promote = (wanted, name) => during(wanted, `promote ${name}`, async () => {
+    await setDeck(wanted, await read(wanted, name));
+    try {
+      await erase([`${wanted}/${name}`]);
+    } catch (error) {
+      if (error.code !== "no_such_file") {
+        throw error;
+      }
     }
-    await upload(wanted, "cover.jpg", image);
-    choose(wanted, null);
     await onAdded();
     await load(wanted);
-  }
+  });
 
-  return { load, view, pick, add, replace };
+  return { load, view, pick, add, replace, remove, promote };
 }

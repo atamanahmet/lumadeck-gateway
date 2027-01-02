@@ -1,0 +1,67 @@
+.type-switches,
+.type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.type-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  text-transform: uppercase;
+}
+
+.type-add {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.type-add label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.type-switch input {
+  position: relative;
+  width: var(--size-switch);
+  height: var(--size-swatch);
+  margin: 0;
+  appearance: none;
+  border: var(--border-thin) solid var(--color-edge-deep);
+  border-radius: var(--size-swatch);
+  background: var(--color-sunken);
+  cursor: pointer;
+}
+
+.type-switch input::before {
+  position: absolute;
+  top: 50%;
+  left: var(--space-1);
+  width: var(--slider-thumb);
+  height: var(--slider-thumb);
+  transform: translate(calc(-1 * var(--border-thin)), -50%);
+  border-radius: var(--radius-round);
+  background: var(--color-muted);
+  content: "";
+}
+
+.type-switch input:checked {
+  border-color: var(--color-accent-bright);
+  background: var(--color-tint);
+}
+
+.type-switch input:checked::before {
+  left: calc(100% - var(--slider-thumb) - var(--space-1));
+  background: var(--color-accent-bright);
+}
+
+.type-switch input:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}

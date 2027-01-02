@@ -7,7 +7,14 @@ import * as player from "./gateway/player.js";
 import * as screen from "./gateway/screen.js";
 import * as gatewaySettings from "./gateway/settings.js";
 import { createAddMusic } from "./components/add-music.js";
+import { askKeepChanges, confirmAction } from "./components/dialog.js";
+import { createLyricsButton } from "./components/lyrics-button.js";
+import { releaseFocusAfterPointer } from "./components/release-focus.js";
+import { createSpaceToggle } from "./components/space-toggle.js";
+import { createWheel } from "./components/wheel.js";
+import { openLyrics } from "./components/lyrics-view.js";
 import { createNav } from "./components/nav.js";
+import { createUploadIndicator } from "./components/upload-indicator.js";
 import { createNotice } from "./components/notice.js";
 import { createNowCard } from "./components/now-card.js";
 import { createPlayer } from "./components/player.js";
@@ -22,16 +29,28 @@ import { prepareAnimation } from "./state/animation-fit.js";
 import { createCatalog } from "./state/catalog.js";
 import { createConnection } from "./state/connection.js";
 import { createCoverLoader } from "./state/cover.js";
-import { toCover } from "./state/cover-image.js";
+import { cutPage, measure, toCover } from "./state/cover-image.js";
+import { createBooklet } from "./state/booklet.js";
+import { openBooklet } from "./components/booklet-reader.js";
+import { openArtFinder } from "./components/art-finder.js";
+import * as finder from "./gateway/art.js";
+import { clearSavedImages } from "./state/saved-images.js";
 import { createCoverThumbs } from "./state/cover-thumbs.js";
 import { createCovers } from "./state/covers.js";
 import { createFontStore } from "./state/font-store.js";
+import { createFileBrowser } from "./state/file-browser.js";
 import { createFonts } from "./state/fonts.js";
-import { placeOf } from "./state/library.js";
+import { createLatest } from "./state/latest.js";
+import { createVolumeCap } from "./state/volume-cap.js";
+import { createVolumeRange } from "./state/volume-range.js";
+import { folderOf, placeOf } from "./state/library.js";
+import { createLyricsOffset } from "./state/lyrics-offset.js";
 import { createNetwork } from "./state/network.js";
 import * as playerState from "./state/player.js";
 import { createPreferences } from "./state/preferences.js";
+import { createServices } from "./state/services.js";
 import { createStorage } from "./state/storage.js";
+import { createUploadTypes } from "./state/upload-types.js";
 import * as screenState from "./state/screen.js";
 import { textProperties } from "./state/text-style.js";
 import { createTheme } from "./state/theme.js";
@@ -41,6 +60,7 @@ import { createDisc } from "./views/disc.js";
 import { createDisplay } from "./views/display.js";
 import { createJoin } from "./views/join.js";
 import { createLibrary } from "./views/library.js";
+import { createFilesView } from "./views/files.js";
 import { createSettings } from "./views/settings.js";
 
 let session = null;
@@ -60,7 +80,12 @@ const coverAccent = createCoverAccent();
 const thumbnails = createThumbnails(screen.thumbnail, render);
 const network = createNetwork(gatewaySettings, render);
 const preferences = createPreferences();
+const volumeRange = createVolumeRange(player.volumeRange, render);
 const storage = createStorage(deckApi.storage, render);
+const services = createServices(deckApi, render);
+const files = createFileBrowser(libraryApi, render);
+const uploadTypes = createUploadTypes(gatewaySettings, render);
+const lyricsOffset = createLyricsOffset(gatewaySettings, preferences, render);
 const catalog = createCatalog({ songs: libraryApi.songs, playlist: libraryApi.playlist, albums: music.albums }, render);
 const covers = createCovers(music.cover, () => {
   coverCount += 1;
@@ -109,8 +134,10 @@ const display = createDisplay({
 const deck = createDeck({
   onPower: (action) => run(() => deckApi.power(action)),
   onRemove: (name) => admin.remove(name),
+  onService: (name, action) => run(() => services.command(name, action)),
+  onTab: render,
   attempt: notice.attempt,
-});
+}, { files: createFilesView(files) });
 /**
  * Moves the sliders at once, and moves them back when the screen refuses.
  */
@@ -150,23 +177,113 @@ function seek(position) {
   });
 }
 
+const volume = createLatest((level) => notice.attempt(async () => {
+  await player.setVolume(level);
+  playerModel = playerState.withVolume(playerModel, level);
+}), render);
+
+const volumeCap = createVolumeCap({
+  current: () => playerModel.state?.volume_max ?? null,
+  send: (max) => notice.attempt(async () => {
+    const state = await player.volumeMax(max);
+    setPlayer(playerState.applyEvent(playerModel, { event: "state", data: state }));
+  }),
+  confirm: (max) => confirmAction({ title: "Raise maximum volume?", text: `Allow volume up to ${max}? It can get much louder.`, action: "Allow" }),
+  onChange: render,
+});
+
+/**
+ * Moves the volume bar at once, and sends the level when the player is free.
+ */
+function setVolume(level) {
+  volume.set(level);
+  render();
+}
+
+async function saveVolumeRange() {
+  const { min_db, max_db } = volumeRange.view().range;
+  const text = `Quietest ${min_db} dB, loudest ${max_db} dB. Are you sure?`;
+  if (await confirmAction({ title: "Save volume range?", text, action: "Save", tone: "primary" })) {
+    volumeRange.save();
+  }
+}
+
+let askingRange = false;
+
+/**
+ * Asks about an unsaved volume range after its tab was left. Escape goes back.
+ */
+async function askAboutVolumeRange() {
+  askingRange = true;
+  const choice = await askKeepChanges({ title: "Volume range changed", text: "You changed it and did not save. Save it?" });
+  askingRange = false;
+  if (choice === "save") {
+    volumeRange.save();
+  } else if (choice === "revert") {
+    volumeRange.revert();
+  } else {
+    preferences.set("settingsTab", "advanced");
+    location.hash = "settings";
+    render();
+  }
+}
+
 const settings = createSettings({
+  onVolumeRange: volumeRange.set,
+  onVolumeMax: volumeCap.request,
+  onVolumeRangeReset: volumeRange.reset,
+  onVolumeRangeSave: saveVolumeRange,
   onPicture: setPicture,
+  onClearSaved: () => notice.attempt(async () => {
+    await clearSavedImages();
+    location.reload();
+  }),
+  onUploadTypes: uploadTypes.set,
+  onLyricsOffset: lyricsOffset.set,
+  onLyricsReset: lyricsOffset.reset,
+  onLyricsDefault: lyricsOffset.setDefault,
   onCompression: (on) => notice.attempt(() => network.setCompression(on)),
   onPreference: (name, value) => {
     preferences.set(name, value);
     render();
   },
 }, { theme, fonts });
+/**
+ * Remembers on this device where the title of one album comes from.
+ */
+function setTitle(folder, from) {
+  preferences.set("albumTitles", { ...preferences.values().albumTitles, [folder]: from });
+  render();
+}
+
+/**
+ * A failure on the open library page is seen at once.
+ */
+function showUploadState(state) {
+  uploadIndicator.update(state);
+  if (state?.failed) {
+    render();
+  }
+}
+
 const addMusic = createAddMusic({
-  api: { albums: music.albums, files: music.files, upload: music.upload },
+  api: { albums: music.albums, files: music.files, upload: music.upload, songs: async () => {
+    if (!catalog.data().songs) {
+      await catalog.reload();
+    }
+    return catalog.data().songs ?? [];
+  } },
+  loadTypes: uploadTypes.load,
+  onNamed: (folder) => setTitle(folder, "folder"),
   onDone: catalog.loadFolders,
+  onUpload: showUploadState,
   attempt: notice.attempt,
 });
-const actions = libraryActions({ run, catalog });
+const actions = libraryActions({ run, catalog, onTitle: setTitle });
 const albumCovers = createAlbumCovers({
   files: music.files,
   upload: music.upload,
+  erase: libraryApi.remove,
   read: music.coverBlob,
   thumb: coverThumbs.request,
   shrink: toCover,
@@ -181,7 +298,21 @@ const albumCovers = createAlbumCovers({
     render();
   },
 });
+const booklet = createBooklet({
+  files: music.files,
+  upload: music.upload,
+  erase: libraryApi.remove,
+  read: music.cover,
+  measure,
+  cut: cutPage,
+});
 const library = createLibrary(actions, addMusic, {
+  onBooklet: ({ canFind, query, ...album }) => openBooklet({ booklet, ...album,
+    onFind: canFind ? (onSaved) => openArtFinder({ finder, folder: album.folder, kind: "booklet", query, onSaved }) : null }),
+  onFindCover: ({ folder, query }) => openArtFinder({ finder, folder, kind: "cover", query, onSaved: () => notice.attempt(async () => {
+    await catalog.loadFolders();
+    await albumCovers.load(folder);
+  }) }),
   rowArt: createRowArt(coverThumbs),
   albumCovers: {
     view: albumCovers.view,
@@ -189,13 +320,37 @@ const library = createLibrary(actions, addMusic, {
     pick: albumCovers.pick,
     add: (folder, file) => notice.attempt(() => albumCovers.add(folder, file)),
     replace: (folder, file) => notice.attempt(() => albumCovers.replace(folder, file)),
+    remove: (folder, name) => notice.attempt(() => albumCovers.remove(folder, name)),
+    promote: (folder, name) => notice.attempt(() => albumCovers.promote(folder, name)),
   },
   onTab: render,
+  onAlbumView: (value) => {
+    preferences.set("albumView", value);
+    render();
+  },
   onPlayed: (from) => preferences.set("playedFrom", from),
 });
+let lyrics = null;
+
+function showLyrics() {
+  lyrics = openLyrics({
+    load: player.lyrics,
+    shift: player.lyricsShift,
+    onSeek: seek,
+    onOffset: lyricsOffset.set,
+    onClose: () => (lyrics = null),
+  });
+  render();
+  lyricsOffset.load();
+}
+
+const cardLyrics = createLyricsButton(showLyrics);
+const phoneLyrics = createLyricsButton(showLyrics);
 const controls = createPlayer({
   ...actions,
   onSeek: seek,
+  onVolume: setVolume,
+  onVolumeMax: volumeCap.request,
   onOpen: showPlaying,
   onEject: () => run(player.eject),
   onPlay: () => {
@@ -208,14 +363,15 @@ const controls = createPlayer({
       actions.onResume();
     }
   },
-});
+}, phoneLyrics);
 const join = createJoin({ onAsk: (name) => notice.attempt(() => connection.ask(name)) });
 
 const pages = { disc, library, display, settings, deck };
 const nav = createNav([["disc", "Disc"], ["library", "Library"], ["display", "Display"], ["settings", "Settings"], ["deck", "Deck"]],
   { onTheme: theme.toggle });
+const uploadIndicator = createUploadIndicator(nav.link("library"), { onOpen: () => library.showUpload() });
 const nowCard = createNowCard({ onOpen: showPlaying });
-const dock = element("div", "dock", nowCard.element, controls.element);
+const dock = element("div", "dock", nowCard.element, cardLyrics, controls.element);
 
 /**
  * Goes to the CD, or to the list of the playing file.
@@ -274,35 +430,65 @@ function render() {
   }
   const animations = screenView.animations?.map((animation) => ({ ...animation, image: thumbnails.source(animation) })) ?? null;
   display.update({ ...screenView, animations, can, canUpload: can("upload"), canRemove: can("removeAnimation") });
-  deck.update({ can, devices, ownName: session?.name, storage: storage.view(preferences.values().storageUnit) });
+  const deckTab = deck.update({ can, devices, ownName: session?.name, storage: storage.view(preferences.values().storageUnit), services: services.view(), files: files.view() });
+  files.watch(Boolean(session) && current === "deck" && deckTab === "files");
+  services.watch(Boolean(session) && current === "deck" && deckTab === "status" && !document.hidden);
   const shownFolders = withChoices(folders, preferences.values().coverChoice);
   if (current === "library") {
+    uploadIndicator.seen();
     const withCover = shownFolders?.filter((folder) => folder.cover);
     covers.sync(library.showsAlbums() ? (withCover ?? null) : null);
-    if (withCover) {
-      coverThumbs.keep(withCover);
+    const playingCover = playback.path ? withCover?.find((each) => each.folder === folderOf(playback.path)) : null;
+    if (playingCover && !library.showsAlbums()) {
+      covers.want(playingCover);
     }
+  }
+  if (folders) {
+    const saved = shownFolders.filter((folder) => folder.cover);
+    covers.keep(saved);
+    coverThumbs.keep(saved);
   }
   const coverItem = (folder) => shownFolders?.find((each) => each.folder === folder && each.cover);
   const coverOf = (folder) => (coverItem(folder) ? covers.source(coverItem(folder)) : "");
+  const coverLoading = (folder) => Boolean(coverItem(folder)) && covers.pending(coverItem(folder));
   if (playback.path) {
     preferences.set("last", playback.path);
   }
   library.update({
-    ...playback, songs, playlist, version, can, coverOf, coverItem, coverCount,
-    naming: preferences.values().albumNames, tapPlays: preferences.values().tapPlays,
+    ...playback, songs, playlist, version, can, coverOf, coverLoading, coverItem, coverCount,
+    naming: preferences.values().albumNames, titles: preferences.values().albumTitles, tapPlays: preferences.values().tapPlays, albumView: preferences.values().albumView,
     last: preferences.values().last,
   });
   const controlsView = playerState.describeControls(playerModel, songs, current);
   dock.hidden = !session || controlsView.hidden;
   const { volumeIcon: style, customIcon: custom } = preferences.values();
-  controls.update({ ...controlsView, canEject: current === "disc" && can("eject"), volumeIcon: { style, custom } });
+  controls.update({ ...controlsView, volume: volume.value() ?? controlsView.volume,
+    volumeMax: playerModel.state?.volume_max ?? null, marker: volumeCap.value(), canCap: can("volumeMax"), markStyle: preferences.values().capMarker, canEject: current === "disc" && can("eject"), volumeIcon: { style, custom } });
+  cardLyrics.hidden = phoneLyrics.hidden = !controlsView.path;
+  lyrics?.update({ offsetMs: lyricsOffset.view().ms, canShift: can("lyricsShift"), path: playback.path, title: playingSong?.title ?? "", position: playback.elapsed,
+    counting: playerModel.state?.status === "playing",
+    canSeek: can("seek") && ["playing", "paused"].includes(playerModel.state?.status) });
   nowCard.update(playerState.describeNow(playerModel, songs));
-  settings.update({ ...screenView, can, preferences: preferences.values(), compression: network.compression() });
+  settings.update({ ...screenView, can, preferences: preferences.values(), compression: network.compression(), volumeRange: volumeRange.view(), uploadTypes: uploadTypes.view(), maxVolume: volumeCap.value(), lyrics: lyricsOffset.view() });
+  addMusic.setTypes(uploadTypes.view().types);
+
+  const editingRange = current === "settings" && preferences.values().settingsTab === "advanced";
+  if (session && !editingRange && !askingRange && volumeRange.view().dirty) {
+    askAboutVolumeRange();
+  }
 
   const opened = session ? current : "";
   if (opened !== shownPage) {
     shownPage = opened;
+    if (opened === "settings" && can("volumeRange")) {
+      volumeRange.load();
+    }
+    if ((opened === "library" && can("addMusic")) || (opened === "settings" && can("uploadTypes"))) {
+      uploadTypes.load();
+    }
+    if (opened === "settings") {
+      lyricsOffset.load();
+    }
     if (opened === "settings" && can("network")) {
       notice.attempt(network.load);
     }
@@ -367,12 +553,21 @@ const connection = createConnection({
   onWaiting: join.update,
 });
 
+window.addEventListener("beforeunload", (event) => {
+  if (volumeRange.view().dirty) {
+    event.preventDefault();
+  }
+});
 window.addEventListener("hashchange", () => {
   notice.clear();
   render();
 });
+document.addEventListener("visibilitychange", render);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme.systemChanged);
 createFullText();
+releaseFocusAfterPointer(dock);
+createSpaceToggle({ status: () => playerModel.state?.status, onPause: actions.onPause, onResume: actions.onResume });
+createWheel(controls.volumeBar, () => preferences.values().wheelVolume !== "off");
 document.body.append(nav.element, notice.element, request.element, disc.element, library.element, display.element, settings.element, deck.element, dock, join.element);
 notice.attempt(fonts.load).then(() => root.classList.remove("fonts-wait"));
 join.element.hidden = true;

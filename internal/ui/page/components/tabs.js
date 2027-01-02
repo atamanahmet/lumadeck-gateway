@@ -3,6 +3,15 @@ import { element } from "./element.js";
 const steps = { ArrowRight: 1, ArrowLeft: -1 };
 
 /**
+ * The panel of one tab, with the two columns of a page.
+ */
+export function createTabPanel(name, side, main) {
+  const panel = element("div", "tab-panel", element("div", "side", ...side), element("div", "main", ...main));
+  panel.id = `panel-${name}`;
+  return panel;
+}
+
+/**
  * A tab list with arrow, Home and End keys. tabs holds [name, label, panel].
  */
 export function createTabs({ label, tabs, onPick }) {

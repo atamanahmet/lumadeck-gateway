@@ -4,6 +4,9 @@
  */
 export function createImageCache({ keyOf, fetchImage, toSource, onChange, openStore, prune }) {
   const loaded = new Map();
+  const failed = new Set();
+  const asking = new Set();
+  const reading = new Set();
   let wanted = "";
   let queue = Promise.resolve();
   let fetches = Promise.resolve();
@@ -17,14 +20,23 @@ export function createImageCache({ keyOf, fetchImage, toSource, onChange, openSt
     }
   }
 
+  /**
+   * The key as the browser writes it into the address of a saved response.
+   */
+  function savedAs(key) {
+    const { pathname, search } = new URL(key, "http://deck/");
+    return pathname + search;
+  }
+
   async function drop(store, keys) {
     for (const key of loaded.keys()) {
       if (!keys.includes(key)) {
         loaded.delete(key);
       }
     }
+    const listed = keys.map(savedAs);
     for (const request of (await store?.keys()) ?? []) {
-      if (!keys.some((key) => request.url.endsWith(`/${key}`))) {
+      if (!listed.some((path) => request.url.endsWith(path))) {
         await store.delete(request);
       }
     }
@@ -44,13 +56,41 @@ export function createImageCache({ keyOf, fetchImage, toSource, onChange, openSt
     }
   }
 
+  /**
+   * Reads all saved images of the list together and redraws once. None of them
+   * is pending while that runs.
+   */
+  async function restore(items) {
+    const unread = items.filter((item) => !loaded.has(keyOf(item)));
+    if (!unread.length) {
+      return;
+    }
+    unread.forEach((item) => reading.add(keyOf(item)));
+    const store = await open();
+    await Promise.all(unread.map(async (item) => {
+      const key = keyOf(item);
+      try {
+        const saved = await store?.match(key);
+        if (saved) {
+          loaded.set(key, toSource(await saved.text()));
+        }
+      } finally {
+        reading.delete(key);
+      }
+    })).catch(() => {});
+    onChange();
+  }
+
   async function refresh(items) {
     const store = await open();
     if (prune) {
       await drop(store, items.map(keyOf)).catch(() => {});
     }
     for (const item of items) {
-      await load(store, item).catch(() => {});
+      await load(store, item).catch(() => {
+        failed.add(keyOf(item));
+        onChange();
+      });
     }
   }
 
@@ -62,8 +102,10 @@ export function createImageCache({ keyOf, fetchImage, toSource, onChange, openSt
     const key = items ? JSON.stringify(items.map(keyOf)) : "";
     if (key !== wanted) {
       wanted = key;
+      failed.clear();
       if (items) {
-        queue = queue.then(() => refresh(items));
+        const restored = restore(items);
+        queue = queue.then(() => restored).then(() => refresh(items));
       }
     }
     return queue;
@@ -86,6 +128,22 @@ export function createImageCache({ keyOf, fetchImage, toSource, onChange, openSt
   }
 
   /**
+   * Loads one image of the list once. A failed one is not tried again until the
+   * list changes.
+   */
+  function want(item) {
+    const key = keyOf(item);
+    if (loaded.has(key) || failed.has(key) || asking.has(key)) {
+      return;
+    }
+    asking.add(key);
+    queue = queue.then(async () => load(await open(), item)).catch(() => {
+      failed.add(key);
+      onChange();
+    }).finally(() => asking.delete(key));
+  }
+
+  /**
    * Deletes the saved images of items that are not in the list.
    */
   async function keep(items) {
@@ -96,5 +154,10 @@ export function createImageCache({ keyOf, fetchImage, toSource, onChange, openSt
     }
   }
 
-  return { sync, request, keep, source: (item) => loaded.get(keyOf(item)) ?? "" };
+  /**
+   * True while an image that is not saved is neither loaded nor failed.
+   */
+  const pending = (item) => ![loaded, failed, reading].some((known) => known.has(keyOf(item)));
+
+  return { sync, request, want, keep, pending, source: (item) => loaded.get(keyOf(item)) ?? "" };
 }

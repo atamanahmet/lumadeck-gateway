@@ -21,6 +21,9 @@ export function createRowArt(thumbs) {
     if (source) {
       show(node, source);
     }
+    if (source || visible.has(node)) {
+      node.classList.remove("skeleton");
+    }
   }
 
   const observer = new IntersectionObserver((entries) => {
@@ -47,6 +50,7 @@ export function createRowArt(thumbs) {
       show(node, source);
     } else {
       items.set(node, item);
+      node.classList.add("skeleton");
       observer.observe(node);
     }
     return node;

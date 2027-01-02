@@ -3,11 +3,21 @@ import { clock } from "./clock.js";
 
 export const emptyPlayer = { up: null, state: null, disc: null };
 
+/**
+ * Whether a position belongs to another song or track than the state. The player
+ * can send one of the last song after the state of the next one.
+ */
+const leftOver = (state, position) =>
+  ["path", "track"].some((name) => name in position && (position[name] ?? null) !== (state[name] ?? null));
+
+/**
+ * Only a state changes what plays.
+ */
 export function applyEvent(player, { event, data }) {
   if (event === "state") {
     return { ...player, state: data, seek: null };
   }
-  if (event === "position" && player.state) {
+  if (event === "position" && player.state && !leftOver(player.state, data)) {
     return { ...player, state: { ...player.state, ...data }, seek: null };
   }
   if (event === "disc") {
@@ -20,6 +30,8 @@ export function applyEvent(player, { event, data }) {
  * Shows a jump at once, until the player sends a position or a state.
  */
 export const withSeek = (player, position_ms) => ({ ...player, seek: position_ms });
+
+export const withVolume = (player, volume) => (player.state ? { ...player, state: { ...player.state, volume } } : player);
 
 export const withoutSeek = (player) => ({ ...player, seek: null });
 
@@ -69,7 +81,7 @@ export function describeBar(model, songs, onLibrary) {
   if (playback.path) {
     const song = songs?.find(({ path }) => path === playback.path);
     const title = song?.title ?? playback.path.slice(playback.path.lastIndexOf("/") + 1);
-    const length_ms = song?.length_ms ?? null;
+    const length_ms = song?.length_ms ?? model.state.song?.length_ms ?? null;
     const seek = length_ms ? { enabled: model.state.status !== "loading" } : null;
     return { ...playback, hidden: false, now: { title, length_ms }, seek };
   }
@@ -118,17 +130,19 @@ export function describeNow(model, songs) {
       title: song?.title ?? playback.path.slice(playback.path.lastIndexOf("/") + 1),
       artist: song?.artist ?? "",
       from: song?.album ? `${song.album}, from the library` : "From the library",
+      playing: playback.playing,
     };
   }
   const cd = describePlayer(model);
   const track = cd.tracks.find(({ number }) => number === cd.track);
   if (!track) {
-    return { title: cd.wide.title, artist: cd.wide.subtitle, from: "" };
+    return { title: cd.wide.title, artist: cd.wide.subtitle, from: "", playing: cd.playing };
   }
   return {
     title: cd.title,
     artist: track.artist ?? cd.wide.subtitle,
     from: `${cd.wide.title}, CD track ${track.number}`,
+    playing: cd.playing,
   };
 }
 

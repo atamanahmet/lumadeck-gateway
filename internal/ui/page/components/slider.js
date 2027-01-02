@@ -15,17 +15,28 @@ export function createSlider({ label, name, min = 0, max = 100, step = 1, format
   const output = document.createElement("output");
   element.append(text, input, output);
   let dragging = false;
+  let ceiling = Infinity;
+
+  /**
+   * Keeps the knob at or below the cap.
+   */
+  function hold() {
+    if (Number(input.value) > ceiling) {
+      input.value = ceiling;
+    }
+  }
 
   function show() {
-    input.style.setProperty("--level", `${((input.value - min) / (input.max - min)) * 100}%`);
+    input.style.setProperty("--level", `${((input.value - input.min) / (input.max - input.min)) * 100}%`);
     output.textContent = format(Number(input.value));
     input.setAttribute("aria-valuetext", output.textContent);
   }
 
-  input.addEventListener("input", () => {
+  input.addEventListener("input", (event) => {
     dragging = true;
+    hold();
     show();
-    onInput?.(Number(input.value));
+    onInput?.(Number(input.value), Boolean(event.detail?.wheel));
   });
   for (const end of ["pointerup", "pointercancel", "blur"]) {
     input.addEventListener(end, () => {
@@ -37,17 +48,33 @@ export function createSlider({ label, name, min = 0, max = 100, step = 1, format
     onChange(Number(input.value));
   });
 
-  function update({ value, enabled, max: limit = max }) {
+  function update({ value, enabled, min: floor = min, max: limit = max, cap = null }) {
     input.disabled = !enabled;
     input.max = limit;
+    ceiling = cap ?? Infinity;
     if (!dragging) {
+      input.min = floor;
       input.value = value;
-      show();
     }
+    hold();
+    show();
     if (!enabled) {
       output.textContent = "";
     }
   }
 
-  return { element, update, value: () => Number(input.value), dragging: () => dragging };
+  /**
+   * Moves by steps, inside the limits, and reports the new value.
+   */
+  function move(steps) {
+    const before = input.value;
+    input.value = Number(before) + steps * step;
+    hold();
+    if (!input.disabled && input.value !== before) {
+      show();
+      onChange(Number(input.value));
+    }
+  }
+
+  return { element, update, move, value: () => Number(input.value), dragging: () => dragging };
 }

@@ -1,4 +1,5 @@
 import { volumeIcon, volumeStyles } from "../icons.js";
+import { markerStyles } from "../state/cap-position.js";
 import { readIcon } from "../state/custom-icon.js";
 import { createButton } from "./button.js";
 import { createChoice } from "./choice.js";
@@ -40,7 +41,15 @@ export function createVolumeSetting({ onChange }) {
     onChange("customIcon", "");
   } });
 
-  function update({ volumeIcon: chosen, customIcon }) {
+  const markerTitle = element("p", "field", "Maximum volume marker");
+  const marker = createChoice({ name: "cap-marker-style", label: "Maximum volume marker", options: markerStyles,
+    onPick: (value) => onChange("capMarker", value),
+    mark: (value) => element("span", `marker-preview ${value}`, element("i")) });
+  const markerNodes = element("div", "marker-setting", markerTitle, marker.element);
+
+  function update({ volumeIcon: chosen, customIcon, capMarker }, hasCap) {
+    markerNodes.hidden = !hasCap;
+    marker.update(capMarker, true);
     custom = customIcon;
     if (custom !== drawn) {
       drawn = custom;
@@ -51,5 +60,5 @@ export function createVolumeSetting({ onChange }) {
   }
 
   const upload = element("label", "", "Your own: SVG or PNG with a see-through background, up to 64 KB", input);
-  return { nodes: [choice.element, upload, message, remove], update };
+  return { nodes: [choice.element, upload, message, remove, markerNodes], update };
 }
