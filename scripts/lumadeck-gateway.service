@@ -6,6 +6,7 @@ StartLimitIntervalSec=0
 ExecStart=%h/lumadeck-gateway serve
 Restart=always
 RestartSec=5
+Nice=10
 NoNewPrivileges=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 RestrictRealtime=yes
