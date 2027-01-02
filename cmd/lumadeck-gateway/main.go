@@ -27,6 +27,7 @@ import (
 	"github.com/atamanahmet/lumadeck-gateway/internal/power"
 	"github.com/atamanahmet/lumadeck-gateway/internal/preferences"
 	"github.com/atamanahmet/lumadeck-gateway/internal/ui"
+	"github.com/atamanahmet/lumadeck-gateway/internal/units"
 	"github.com/atamanahmet/lumadeck-gateway/internal/upstream"
 	"github.com/atamanahmet/lumadeck-gateway/internal/web"
 )
@@ -120,6 +121,8 @@ func serve(args []string, settings config.Config, store *pairing.Store) error {
 	defer stop()
 	player := upstream.NewCommands(*playerSocket, upstream.ReplyLimit)
 	defer player.Close()
+	slow := upstream.NewCommands(*playerSocket, upstream.ReplyLimit)
+	defer slow.Close()
 	screen := upstream.NewCommands(*screenSocket, upstream.ReplyLimit)
 	defer screen.Close()
 	feed := upstream.NewFeed([]upstream.Source{
@@ -140,11 +143,12 @@ func serve(args []string, settings config.Config, store *pairing.Store) error {
 			Page:        ui.Files,
 			Devices:     store,
 			Known:       func(host string) bool { return loaded.Leaf.VerifyHostname(host) == nil },
-			Player:      player,
+			Player:      web.WithSlow(player, slow),
 			Screen:      screen,
 			Feed:        feed,
 			Power:       deck,
-			Music:       music.New(settings.Music),
+			Music:       music.New(settings.Music, choices.UploadTypes),
+			Units:       units.New(),
 			Preferences: choices,
 			Terminal:    settings.Terminal,
 			Check:       func() <-chan time.Time { return time.After(20 * time.Second) },

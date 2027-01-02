@@ -5,30 +5,44 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/atamanahmet/lumadeck-gateway/internal/music"
 	"github.com/atamanahmet/lumadeck-gateway/internal/pairing"
 )
 
-// idleLimit is how long an upload may stand still.
-const idleLimit = 30 * time.Second
+const (
+	// idleLimit is how long an upload may stand still.
+	idleLimit = 30 * time.Second
+	// smallUpload is the largest file that takes the small upload slot.
+	smallUpload = 4 << 20
+)
 
 // Music keeps uploaded files and lists them.
 type Music interface {
-	Add(name string, size int64, data io.Reader) error
-	AddToAlbum(album, name string, size int64, data io.Reader, replaceCover bool) error
+	Add(name string, size int64, data io.Reader, replace music.Replace) error
+	AddToAlbum(album, name string, size int64, data io.Reader, replace music.Replace) error
 	Albums() ([]music.Album, error)
 	Files(album string) ([]music.File, error)
 	Cover(album string) (music.Cover, error)
+	CoverFile(album, name string) (music.Cover, error)
 	Space() (free, total uint64, err error)
 }
 
-// upload saves the body as the file named in the path, in an album folder when the
-// path has one. One upload runs at a time. Only an admin replaces a cover.
+/**
+ * upload saves the body as the file named in the path, in an album folder when the
+ * path has one. One small and one big upload can run at a time, an unknown length
+ * counts as big. Only an admin replaces a cover. Lyrics are replaced with
+ * ?replace=true.
+ */
 func upload(store Music) http.HandlerFunc {
-	busy := make(chan struct{}, 1)
+	small, big := make(chan struct{}, 1), make(chan struct{}, 1)
 	return func(w http.ResponseWriter, r *http.Request) {
+		busy := big
+		if r.ContentLength >= 0 && r.ContentLength <= smallUpload {
+			busy = small
+		}
 		select {
 		case busy <- struct{}{}:
 			defer func() { <-busy }()
@@ -42,11 +56,12 @@ func upload(store Music) http.HandlerFunc {
 		}
 		album, name := r.PathValue("album"), r.PathValue("name")
 		body := &steadyReader{data: r.Body, control: control}
+		replace := music.Replace{Cover: deviceOf(r).Role >= pairing.Admin, Lyrics: r.URL.Query().Get("replace") == "true"}
 		var err error
 		if album == "" {
-			err = store.Add(name, r.ContentLength, body)
+			err = store.Add(name, r.ContentLength, body, replace)
 		} else {
-			err = store.AddToAlbum(album, name, r.ContentLength, body, deviceOf(r).Role >= pairing.Admin)
+			err = store.AddToAlbum(album, name, r.ContentLength, body, replace)
 		}
 		if limit := control.SetWriteDeadline(time.Now().Add(writeLimit)); limit != nil {
 			log.Printf("upload: set time limit: %v", limit)
@@ -56,7 +71,7 @@ func upload(store Music) http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 		case errors.Is(err, music.ErrExists):
 			http.Error(w, err.Error(), http.StatusConflict)
-		case errors.Is(err, music.ErrSize):
+		case errors.Is(err, music.ErrSize), errors.Is(err, music.ErrLyricsSize):
 			http.Error(w, err.Error(), http.StatusRequestEntityTooLarge)
 		case err != nil:
 			log.Printf("upload: %v", err)
@@ -91,13 +106,33 @@ func files(store Music) http.HandlerFunc {
 	}
 }
 
-// cover sends the cover of one album. The browser keeps it and asks whether it
-// changed.
+/**
+ * cover sends the cover of one album.
+ */
 func cover(store Music) http.HandlerFunc {
+	return sendImage("cover", func(query url.Values) (music.Cover, error) {
+		return store.Cover(query.Get("album"))
+	})
+}
+
+/**
+ * coverFile sends one picture of an album.
+ */
+func coverFile(store Music) http.HandlerFunc {
+	return sendImage("cover file", func(query url.Values) (music.Cover, error) {
+		return store.CoverFile(query.Get("album"), query.Get("name"))
+	})
+}
+
+/**
+ * sendImage sends the image that open gives for the query. The browser keeps it
+ * and asks whether it changed.
+ */
+func sendImage(action string, open func(url.Values) (music.Cover, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		image, err := store.Cover(r.URL.Query().Get("album"))
+		image, err := open(r.URL.Query())
 		if err != nil {
-			failMusic(w, "cover", err)
+			failMusic(w, action, err)
 			return
 		}
 		defer image.Close()

@@ -27,6 +27,7 @@ var commandRole = map[string]pairing.Role{
 	"disc.cover":        pairing.Guest,
 	"library.songs":     pairing.Guest,
 	"library.play":      pairing.Guest,
+	"lyrics.get":        pairing.Guest,
 	"playlist.get":      pairing.Guest,
 	"screen.state":      pairing.Guest,
 	"screen.set_mode":   pairing.Guest,

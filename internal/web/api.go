@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/atamanahmet/lumadeck-gateway/internal/upstream"
@@ -15,6 +16,25 @@ import (
 // Commander sends one request to a service and returns its reply.
 type Commander interface {
 	Do(ctx context.Context, request map[string]json.RawMessage) (map[string]json.RawMessage, error)
+}
+
+/**
+ * WithSlow sends the art and lyrics commands to slow and all others to player.
+ * They can take long, so slow needs its own connection to hold up no other command.
+ */
+func WithSlow(player, slow Commander) Commander {
+	return slowSplit{player: player, slow: slow}
+}
+
+type slowSplit struct{ player, slow Commander }
+
+// Do sends request to the sender of its command.
+func (s slowSplit) Do(ctx context.Context, request map[string]json.RawMessage) (map[string]json.RawMessage, error) {
+	var cmd string
+	if json.Unmarshal(request["cmd"], &cmd) == nil && (strings.HasPrefix(cmd, "art.") || cmd == "lyrics.get") {
+		return s.slow.Do(ctx, request)
+	}
+	return s.player.Do(ctx, request)
 }
 
 // command passes one request line to a service and returns its reply line, when
