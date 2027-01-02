@@ -130,17 +130,22 @@ All but joining need an accepted device, and some a role.
     POST /api/screen         one request line of the screen protocol, returns its reply
     GET  /api/events         events named player, screen and link
     GET  /api/session        name and role
+    GET  /api/services       state, up time, CPU time and memory of player, mpv, screen, gateway, user
+    POST /api/services/<name>/restart   restart one of them, returns 202, user
+    POST /api/services/<name>/stop      stop one of them, not the gateway, returns 202, user
+    POST /api/services/<name>/start     start one of them, returns 202, user
     POST /api/system         {"action":"standby"}, or wake, restart, shutdown
     PUT  /api/music/<name>   the file as body, application/octet-stream, up to 1 GB
     PUT  /api/music/<album>/<name>   the same, into an album folder
     GET  /api/albums         [{"folder":...,"cover":version or null}]
     GET  /api/files?album=<folder>   [{"name":...,"size":...}], user
     GET  /api/cover?album=<folder>   cover.jpg or cover.png, else 404
+    GET  /api/cover-file?album=<folder>&name=<file>   a jpg, jpeg or png of the folder, user
     GET  /api/storage        {"free":bytes,"total":bytes} of the music disk, user
-    GET  /api/settings       {"compression":true}
-    POST /api/settings       the same form, admin
+    GET  /api/settings       {"compression":true,"upload_types":["flac",...],"lyrics_offset_ms":0}
+    POST /api/settings       any of these fields, admin
 
-Music goes to `~/Music` and keeps 500 MB of the disk free. The player plays the FLAC files of that folder, set the same music folder for both. A folder is an album, its cover is `cover.jpg` or `cover.png` inside it. Only an admin replaces a cover.
+Music goes to `~/Music` and keeps 500 MB of the disk free. The player plays the FLAC files of that folder, set the same music folder for both. A folder is an album, its cover is `cover.jpg` or `cover.png` inside it. Only an admin replaces a cover. An upload takes the upload types and `.lrc` lyrics of up to 1 MB (replaced with `?replace=true`), an album also takes `jpg`, `jpeg` and `png`. The upload types are `flac`, `mp3`, `wav`, `ogg`, `opus`, `m4a` and `aac` until an admin changes them.
 
 `serve` looks for `player.sock` and `screen.sock` in `$XDG_RUNTIME_DIR/lumadeck`. Use `-player` and `-screen` for other paths.
 

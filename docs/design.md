@@ -30,12 +30,17 @@ HTTP/2 over TLS puts all requests of a browser on one connection. Commands use P
 | `POST /api/screen` | yes | one screen request line, returns its reply line |
 | `GET /api/events` | yes | events of both services |
 | `GET /api/session` | yes | name and role of this device |
+| `GET /api/services` | user | state and use of the player, mpv, screen and gateway units |
+| `POST /api/services/{name}/restart` | user | restart one of these units, answers 202 |
+| `POST /api/services/{name}/stop` | user | stop one of these units, answers 202, 400 for `gateway` |
+| `POST /api/services/{name}/start` | user | start one of these units, answers 202 |
 | `POST /api/system` | user | `standby`, `wake`, `restart` or `shutdown` |
 | `PUT /api/music/{name}` | user | store a music file in the music folder, to be removed once the app stops calling it |
-| `PUT /api/music/{album}/{name}` | user | store a file in an album folder |
+| `PUT /api/music/{album}/{name}` | user | store a file in an album folder, one small (up to 4 MB) and one big upload run at a time |
 | `GET /api/albums` | yes | every folder with the version of its cover |
 | `GET /api/files?album=` | user | name and size of the files of a folder |
 | `GET /api/cover?album=` | yes | cover image of a folder |
+| `GET /api/cover-file?album=&name=` | user | one jpg, jpeg or png of a folder |
 | `GET /api/storage` | user | free and total bytes of the disk of the music folder |
 | `GET /api/settings` | yes | gateway settings |
 | `POST /api/settings` | admin | change gateway settings |
@@ -64,11 +69,23 @@ Compression:
 - Text replies and page files are sent with gzip when the browser takes it. Events, images, fonts and the terminal are not compressed.
 - On by default. An admin turns it off with `{"compression":false}`. The choice is kept in `preferences.json` in the gateway folder.
 
+Lyrics offset:
+
+- `lyrics_offset_ms` is the default lyrics timing offset, a whole number from -3000 to 3000, kept in `preferences.json`. Without it the value is 0.
+- The gateway only keeps it. Every role reads it, an admin changes it.
+
+Upload types:
+
+- `upload_types` is the list of file endings an upload takes, lowercase without the dot, kept in `preferences.json`. Without it the list is `flac`, `mp3`, `wav`, `ogg`, `opus`, `m4a`, `aac`.
+- An admin sends the whole new list. Each entry is 1 to 10 of `a-z 0-9`, at most 32, repeated ones are removed. `m3u` and `m3u8` are refused. An empty list stops all audio uploads.
+- The list only limits new uploads. Saved files stay listed.
+- `lrc` lyrics files are always taken, whatever the list holds. They are at most 1 MB, else 413, and are saved with a lowercase `.lrc` ending. An upload with `?replace=true` replaces a saved one, the old file stays until the new one is complete. The player uses the one with the name of the song, and deletes, renames and moves it with the song. `GET /api/files` lists it.
+
 ## 4. Connections to the services
 
 Each service gets at most two connections from the gateway.
 
-- Commands: one shared connection, one request at a time. The gateway replaces the request `id` with its own and puts the old one back in the reply. A screen upload stays alive, because all its chunks use this connection.
+- Commands: one shared connection, one request at a time. The gateway replaces the request `id` with its own and puts the old one back in the reply. A screen upload stays alive, because all its chunks use this connection. The `art.` commands and `lyrics.get` of the player use a second connection, because they can take long.
 - Events: one subscribed connection, open only while at least one browser listens. The gateway keeps the newest line of each event name and sends those to a new browser.
 - Reconnect waits grow from 1 s to 30 s.
 - A command without a reply in 30 s fails, and that connection is closed.
@@ -105,11 +122,12 @@ The first admin is accepted on the Pi with `lumadeck-gateway accept <number> adm
 |---|---|---|---|
 | Play, pause, stop, skip, volume, shuffle | yes | yes | yes |
 | Screen mode, pick an animation | yes | yes | yes |
-| Browse and play the library, see the playlist | yes | yes | yes |
+| Browse and play the library, see the playlist, get lyrics | yes | yes | yes |
 | Eject, pick a release, upload animations and music | no | yes | yes |
 | Add to the playlist, list the files of an album | no | yes | yes |
 | Delete songs and folders, remove from the playlist, replace a cover | no | no | yes |
 | Sleep, wake, restart, shut down | no | yes | yes |
+| See, stop, start and restart the services | no | yes | yes |
 | Remove animations | no | no | yes |
 | Accept and remove devices, terminal | no | no | yes |
 
@@ -127,13 +145,16 @@ Everyone on the Wi-Fi counts as hostile until paired.
 | Script in a track title | the page writes text with `textContent` only, `Content-Security-Policy: default-src 'self'`, plus `img-src data:` for the cover and `frame-ancestors 'none'` |
 | Slow or many clients | time limits on headers, bodies and writes, at most 16 connections, 6 from one address, and 4 event streams |
 | Secrets in logs | never log tokens or cookies |
-| A user runs other things on the Pi | power actions are fixed names, one polkit rule allows only reboot and power off |
+| A user runs other things on the Pi | power actions and services are fixed names, one polkit rule allows only reboot and power off |
 | Stolen admin login | the terminal asks for the Pi password again |
 
 ## 8. Limits on the Pi
 
 - Target: under 20 MB of memory when idle. Not measured.
 - No polling. With no browser connected, the gateway holds no event connection.
+- Service use is read only when asked: one `systemctl --user show`, then `/proc`. The page computes the CPU percent from two replies.
+- A service is `live` only while its process runs. Stopped, failed, starting or stopping it is `dropped`. `missing` means the unit is not installed.
+- Stopping or restarting the player does the same to mpv, as mpv is `PartOf` it. Starting the player starts mpv, as the player `Wants` it. Stopping mpv leaves the player running.
 - TLS handshake time on the Pi Zero is not measured.
 
 ## 9. First version
@@ -153,7 +174,7 @@ Out: access from outside the home, release selection, offline page, native app.
 
 - The player plays the FLAC files of its music folder. The gateway uploads into the same folder (`music` in the config) and serves what the player protocol does not: album folders, file lists and covers.
 - An upload makes one folder level. Folders copied by hand can be deeper, they are listed and their covers are served.
-- An album takes any file type. Hidden names and `Saved.m3u`, the playlist of the player, are refused. No file is replaced, except a cover by an admin.
+- An album takes `jpg`, `jpeg`, `png`, `lrc` and the upload types, other files get 400. The music folder itself takes `lrc` and the upload types. Booklet pages and covers are pictures. Hidden names and `Saved.m3u`, the playlist of the player, are refused. No file is replaced, except a cover by an admin and lyrics with `?replace=true`.
 - A cover is `cover.jpg`, else `cover.png`. Replacing one removes the other.
 - No path leaves the music folder. Symbolic links inside it are not followed.
 
