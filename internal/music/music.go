@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 )
@@ -23,57 +24,87 @@ const (
 	// reserve is the disk space an upload may not use.
 	reserve = 500 << 20
 	maxName = 200
+	// lyrics is the ending of a lyrics file, the player finds it only in lowercase.
+	lyrics    = ".lrc"
+	maxLyrics = 1 << 20
 	// playlist is the file the player keeps its playlist in.
 	playlist = "Saved.m3u"
 )
 
-var endings = []string{".flac", ".mp3", ".wav", ".ogg", ".opus", ".m4a", ".aac"}
-
 // covers are the file names of an album cover, the first one found is used.
 var covers = []string{"cover.jpg", "cover.png"}
 
+var pictures = []string{".jpg", ".jpeg", ".png"}
+
 var (
 	// ErrName is a file name the music folder does not take.
-	ErrName = errors.New("not a music file name, use flac, mp3, wav, ogg, opus, m4a or aac")
+	ErrName = errors.New("not a file name or type that uploads take")
 	// ErrAlbumName is a name an album upload does not take.
 	ErrAlbumName = errors.New("not a usable file or folder name")
 	// ErrExists means the name is taken.
 	ErrExists = errors.New("a file with that name exists")
 	// ErrSize means the file is empty, too large or does not fit on the disk.
 	ErrSize = errors.New("file is empty, over 1 GB or the disk is too full")
+	// ErrLyricsSize means a lyrics file is too large.
+	ErrLyricsSize = errors.New("lyrics files are at most 1 MB")
 )
+
+// Replace says which files an upload may replace. Music and other pictures are
+// never replaced.
+type Replace struct {
+	Cover  bool
+	Lyrics bool
+}
 
 // Store is the music folder.
 type Store struct {
 	folder string
+	types  func() []string
 	space  func(folder string) (free, total uint64, err error)
+	// keeping lets one upload at a time give its file the final name.
+	keeping sync.Mutex
 }
 
-// New returns the store in folder.
-func New(folder string) *Store {
-	return &Store{folder: folder, space: diskSpace}
+/**
+ * New returns the store in folder. types gives the file endings, without the
+ * dot, that an upload takes now.
+ */
+func New(folder string, types func() []string) *Store {
+	return &Store{folder: folder, types: types, space: diskSpace}
 }
 
-// Add saves size bytes of data as the music file name in the folder itself. It
-// never replaces a file, and a failed upload leaves nothing behind.
-func (s *Store) Add(name string, size int64, data io.Reader) error {
-	if !plainName(name) || !slices.Contains(endings, strings.ToLower(filepath.Ext(name))) {
+// Add saves size bytes of data as the music or lyrics file name in the folder
+// itself. Only lyrics are replaced, and only when replace allows it. A failed
+// upload leaves nothing behind and keeps the old file.
+func (s *Store) Add(name string, size int64, data io.Reader, replace Replace) error {
+	if !plainName(name) {
 		return ErrName
+	}
+	name, err := s.accept(name, size)
+	if err != nil {
+		return err
 	}
 	root, err := s.prepare(size)
 	if err != nil {
 		return err
 	}
 	defer root.Close()
-	return save(root, name, size, data, false)
+	return s.save(root, name, size, data, replace.Lyrics && isLyrics(name))
 }
 
-// AddToAlbum saves size bytes of data as name in the folder album, which it makes
-// when there is none. Only a cover is replaced, and only when replaceCover is set.
-// A failed upload leaves nothing behind.
-func (s *Store) AddToAlbum(album, name string, size int64, data io.Reader, replaceCover bool) (err error) {
+/**
+ * AddToAlbum saves size bytes of data as name in the folder album, which it makes
+ * when there is none. It takes pictures, lyrics and the upload types. Only a cover
+ * and lyrics are replaced, and only when replace allows it. A failed upload leaves
+ * nothing behind and keeps the old file.
+ */
+func (s *Store) AddToAlbum(album, name string, size int64, data io.Reader, replace Replace) (err error) {
 	if !plainName(album) || !plainName(name) || strings.EqualFold(album, playlist) || strings.EqualFold(name, playlist) {
 		return ErrAlbumName
+	}
+	name, err = s.accept(name, size, pictures...)
+	if err != nil {
+		return err
 	}
 	root, err := s.prepare(size)
 	if err != nil {
@@ -83,8 +114,11 @@ func (s *Store) AddToAlbum(album, name string, size int64, data io.Reader, repla
 	switch mkdirErr := root.Mkdir(album, 0o700); {
 	case mkdirErr == nil:
 		defer func() {
-			if err != nil {
-				err = errors.Join(err, root.Remove(album))
+			if err == nil {
+				return
+			}
+			if left := root.Remove(album); !errors.Is(left, fs.ErrExist) {
+				err = errors.Join(err, left)
 			}
 		}()
 	case !errors.Is(mkdirErr, fs.ErrExist):
@@ -97,7 +131,7 @@ func (s *Store) AddToAlbum(album, name string, size int64, data io.Reader, repla
 	}
 	target := path.Join(album, name)
 	if !slices.Contains(covers, name) {
-		return save(root, target, size, data, false)
+		return s.save(root, target, size, data, replace.Lyrics && isLyrics(name))
 	}
 	var others []string
 	for _, cover := range covers {
@@ -107,20 +141,12 @@ func (s *Store) AddToAlbum(album, name string, size int64, data io.Reader, repla
 		other := path.Join(album, cover)
 		if found, err := exists(root, other); err != nil {
 			return err
-		} else if found && !replaceCover {
+		} else if found && !replace.Cover {
 			return ErrExists
 		}
 		others = append(others, other)
 	}
-	if err := save(root, target, size, data, replaceCover); err != nil {
-		return err
-	}
-	for _, other := range others {
-		if err := root.Remove(other); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("remove old cover: %w", err)
-		}
-	}
-	return nil
+	return s.save(root, target, size, data, replace.Cover, others...)
 }
 
 /**
@@ -136,6 +162,35 @@ func (s *Store) Space() (free, total uint64, err error) {
 		return 0, 0, fmt.Errorf("read free space: %w", err)
 	}
 	return free, total, nil
+}
+
+/**
+ * accept checks the type of name and returns the name to save it under. Lyrics
+ * are always taken, with a lowercase ending. The others are more endings to take.
+ */
+func (s *Store) accept(name string, size int64, others ...string) (string, error) {
+	ending := filepath.Ext(name)
+	if isLyrics(name) {
+		if size > maxLyrics {
+			return "", ErrLyricsSize
+		}
+		return strings.TrimSuffix(name, ending) + lyrics, nil
+	}
+	if !slices.Contains(others, strings.ToLower(ending)) && !s.takes(name) {
+		return "", ErrName
+	}
+	return name, nil
+}
+
+// isLyrics tells whether name has the lyrics ending, in any case.
+func isLyrics(name string) bool {
+	return strings.EqualFold(filepath.Ext(name), lyrics)
+}
+
+// takes tells whether the ending of name is an upload type.
+func (s *Store) takes(name string) bool {
+	ending, found := strings.CutPrefix(strings.ToLower(filepath.Ext(name)), ".")
+	return found && slices.Contains(s.types(), ending)
 }
 
 // prepare makes the music folder, checks size against it and opens it.
@@ -157,8 +212,11 @@ func (s *Store) prepare(size int64) (*os.Root, error) {
 	return root, nil
 }
 
-// save writes data to a hidden file next to target, then gives it that name.
-func save(root *os.Root, target string, size int64, data io.Reader, replace bool) error {
+/**
+ * save writes data to a hidden file next to target, then gives it that name. The
+ * rivals are other names for the same thing, only replace removes them.
+ */
+func (s *Store) save(root *os.Root, target string, size int64, data io.Reader, replace bool, rivals ...string) error {
 	if found, err := exists(root, target); err != nil {
 		return err
 	} else if found && !replace {
@@ -180,6 +238,17 @@ func save(root *os.Root, target string, size int64, data io.Reader, replace bool
 	if err = errors.Join(err, file.Close()); err != nil {
 		return fmt.Errorf("write file: %w", err)
 	}
+	s.keeping.Lock()
+	defer s.keeping.Unlock()
+	if !replace {
+		for _, rival := range rivals {
+			if found, err := exists(root, rival); err != nil {
+				return err
+			} else if found {
+				return ErrExists
+			}
+		}
+	}
 	keep := root.Link
 	if replace {
 		keep = root.Rename
@@ -188,6 +257,11 @@ func save(root *os.Root, target string, size int64, data io.Reader, replace bool
 		return ErrExists
 	} else if err != nil {
 		return fmt.Errorf("keep file: %w", err)
+	}
+	for _, rival := range rivals {
+		if err := root.Remove(rival); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("remove old cover: %w", err)
+		}
 	}
 	return nil
 }

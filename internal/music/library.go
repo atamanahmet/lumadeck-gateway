@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -111,9 +113,38 @@ func (s *Store) Cover(album string) (Cover, error) {
 	if err != nil {
 		return Cover{}, err
 	}
+	return openImage(root, name, info)
+}
+
+/**
+ * CoverFile opens the picture name of the folder album. A hidden file, a symbolic
+ * link and other kinds of file are not found.
+ */
+func (s *Store) CoverFile(album, name string) (Cover, error) {
+	if !plainName(name) || !slices.Contains(pictures, strings.ToLower(filepath.Ext(name))) {
+		return Cover{}, ErrNotFound
+	}
+	root, err := s.openAlbum(album)
+	if err != nil {
+		return Cover{}, err
+	}
+	defer root.Close()
+	target := path.Join(album, name)
+	info, err := root.Lstat(target)
+	if errors.Is(err, fs.ErrNotExist) || (err == nil && !info.Mode().IsRegular()) {
+		return Cover{}, ErrNotFound
+	}
+	if err != nil {
+		return Cover{}, fmt.Errorf("find picture: %w", err)
+	}
+	return openImage(root, target, info)
+}
+
+// openImage opens the image file name, which info describes.
+func openImage(root *os.Root, name string, info fs.FileInfo) (Cover, error) {
 	file, err := root.Open(name)
 	if err != nil {
-		return Cover{}, fmt.Errorf("open cover: %w", err)
+		return Cover{}, fmt.Errorf("open image: %w", err)
 	}
 	return Cover{ReadSeekCloser: file, Info: info, Version: version(info)}, nil
 }

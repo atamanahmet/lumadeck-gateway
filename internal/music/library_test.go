@@ -10,19 +10,19 @@ import (
 )
 
 func add(store *Store, album, name, content string, replaceCover bool) error {
-	return store.AddToAlbum(album, name, int64(len(content)), strings.NewReader(content), replaceCover)
+	return store.AddToAlbum(album, name, int64(len(content)), strings.NewReader(content), Replace{Cover: replaceCover})
 }
 
 func TestStore_AddToAlbumKeepsNamesSafeAndLeavesNoEmptyFolder(t *testing.T) {
 	folder := t.TempDir()
-	store := New(folder)
+	store := newStore(folder)
 	for _, names := range [][2]string{{"..", "a.flac"}, {".hidden", "a.flac"}, {"a/b", "a.flac"}, {"album", "../a"},
 		{"album", ".a"}, {"album", "saved.M3U"}, {"Saved.m3u", "a.flac"}} {
 		if err := add(store, names[0], names[1], "x", false); !errors.Is(err, ErrAlbumName) {
 			t.Errorf("AddToAlbum(%q, %q) = %v, want ErrAlbumName", names[0], names[1], err)
 		}
 	}
-	if err := store.AddToAlbum("cut", "a.flac", 9, strings.NewReader("x"), false); err == nil {
+	if err := store.AddToAlbum("cut", "a.flac", 9, strings.NewReader("x"), Replace{}); err == nil {
 		t.Error("cut upload = nil, want an error")
 	}
 	if _, err := os.Stat(filepath.Join(folder, "cut")); !errors.Is(err, os.ErrNotExist) {
@@ -41,7 +41,7 @@ func TestStore_AddToAlbumKeepsNamesSafeAndLeavesNoEmptyFolder(t *testing.T) {
 }
 
 func TestStore_OnlyAReplaceChangesACover(t *testing.T) {
-	store := New(t.TempDir())
+	store := newStore(t.TempDir())
 	if err := add(store, "album", "cover.jpg", "one", false); err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestStore_OnlyAReplaceChangesACover(t *testing.T) {
 
 func TestStore_NoPathLeavesTheFolder(t *testing.T) {
 	outside, folder := t.TempDir(), t.TempDir()
-	store := New(folder)
+	store := newStore(folder)
 	if err := os.WriteFile(filepath.Join(outside, "cover.jpg"), []byte("secret"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestStore_NoPathLeavesTheFolder(t *testing.T) {
 
 func TestStore_AlbumsListsEveryDepthWithCoverVersions(t *testing.T) {
 	folder := t.TempDir()
-	store := New(folder)
+	store := newStore(folder)
 	for _, name := range []string{"Artist/Album", ".hidden"} {
 		if err := os.MkdirAll(filepath.Join(folder, name), 0o700); err != nil {
 			t.Fatal(err)
@@ -105,5 +105,34 @@ func TestStore_AlbumsListsEveryDepthWithCoverVersions(t *testing.T) {
 	if err != nil || len(albums) != 2 || albums[0].Folder != "Artist" || albums[0].Cover != nil ||
 		albums[1].Folder != "Artist/Album" || albums[1].Cover == nil {
 		t.Errorf("Albums = %+v, %v, want Artist without and Artist/Album with a cover", albums, err)
+	}
+}
+
+func TestStore_CoverFileOpensOnlyPictures(t *testing.T) {
+	folder := t.TempDir()
+	store := newStore(folder)
+	for _, name := range []string{"art-2.JPEG", "notes.txt"} {
+		if err := add(store, "album", name, "one", false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(folder, "album", ".art.jpg"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(folder, "album", "dir.png"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	picture, err := store.CoverFile("album", "art-2.JPEG")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer picture.Close()
+	if got, err := io.ReadAll(picture); err != nil || string(got) != "one" {
+		t.Errorf("picture %q, %v, want one", got, err)
+	}
+	for _, name := range []string{"", "notes.txt", ".art.jpg", "dir.png", "gone.png", "../album/art-2.JPEG"} {
+		if _, err := store.CoverFile("album", name); !errors.Is(err, ErrNotFound) {
+			t.Errorf("CoverFile(%q) = %v, want ErrNotFound", name, err)
+		}
 	}
 }
